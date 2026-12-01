@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sprout Valley</title>
+<style>
+  :root {
+    --sky-day: linear-gradient(180deg, #56ccf2 0%, #9be7ff 60%, #d4fc79 100%);
+    --sky-sunset: linear-gradient(180deg, #ff7e5f 0%, #feb47b 55%, #a8e063 100%);
+    --sky-night: linear-gradient(180deg, #0f2027 0%, #203a43 55%, #2c5364 100%);
+    --sky-rain: linear-gradient(180deg, #4b6cb7 0%, #6b8bb8 60%, #7ea18a 100%);
+    --panel-bg: rgba(255, 252, 240, 0.94);
+    --panel-border: #8d6e63;
+    --soil-dry: #8d5b4c;
+    --soil-wet: #5c3a2e;
+    --soil-border: #4e342e;
+    --accent: #4caf50;
+    --accent-dark: #388e3c;
+    --gold: #f59e0b;
+    --text-dark: #3e2723;
+    --text-muted: #6d4c41;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: var(--text-dark);
+    min-height: 100vh;
+    background: var(--sky-day);
+    transition: background 2s ease;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.phase-sunset { background: var(--sky-sunset); }
+  body.phase-night { background: var(--sky-night); }
+  body.weather-rain { background: var(--sky-rain); }
+
+  /* Ambient Sky Elements */
+  #sky-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .celestial {
+    position: absolute;
+    top: 18px;
+    right: 28px;
+    font-size: 2.6rem;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.6));
+    transition: transform 1s ease, opacity 1s ease;
+  }
+
+  .cloud {
+    position: absolute;
+    font-size: 2.4rem;
+    opacity: 0.75;
+    animation: drift linear infinite;
+  }
+
+  @keyframes drift {
+    from { transform: translateX(-120px); }
+    to { transform: translateX(calc(100vw + 120px)); }
+  }
+
+  /* Rain Layer */
+  #rain-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+  }
+  #rain-container.active { display: block; }
+
+  .raindrop {
+    position: absolute;
+    width: 2px;
+    height: 16px;
+    background: rgba(180, 225, 255, 0.75);
+    border-radius: 2px;
+    animation: fall linear infinite;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(-20px) translateX(0); opacity: 0.9; }
+    100% { transform: translateY(105vh) translateX(-18px); opacity: 0.2; }
+  }
+
+  /* Main App Container */
+  #app {
+    position: relative;
+    z-index: 2;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 10px 12px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  /* HUD Header */
+  header.hud {
+    background: var(--panel-bg);
+    border: 3px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 8px 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: #2e7d32;
+  }
+
+  .hud-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stat-pill {
+    background: #fff;
+    border: 2px solid #d7ccc8;
+    border-radius: 12px;
+    padding: 4px 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.05);
+  }
+
+  .stat-pill.goal-pill {
+    border-color: #f59e0b;
+    background: #fffbeb;
+  }
+
+  .progress-wrap {
+    width: 72px;
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f59e0b, #10b981);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    background: #efebe9;
+    color: var(--text-dark);
+    border: 2px solid #bcaaa4;
+  }
+
+  .btn-sm:hover:not(:disabled) {
+    background: #d7ccc8;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: 2px solid var(--accent-dark);
+    padding: 8px 14px;
+    font-size: 0.92rem;
+    box-shadow: 0 3px 0 var(--accent-dark);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .btn-gold {
+    background: #f59e0b;
+    color: #fff;
+    border: 2px solid #b45309;
+    padding: 8px 14px;
+    font-size: 0.92rem;
+    box-shadow: 0 3px 0 #b45309;
+  }
+
+  /* Banner Notification */
+  #weather-banner {
+    background: rgba(30, 58, 138, 0.9);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: center;
+    display: none;
+    animation: slideDown 0.3s ease;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  }
+  #weather-banner.show { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Main Layout Grid */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  @media (max-width: 840px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: var(--panel-bg);
+    border: 3px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.16);
+  }
+
+  /* Toolbar above Garden */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tool-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tool-btn {
+    padding: 7px 11px;
+    font-size: 0.84rem;
+    background: #fff;
+    color: var(--text-dark);
+    border: 2px solid #bcaaa4;
+    border-radius: 11px;
+    position: relative;
+  }
+
+  .tool-btn.active {
+    background: #dcedc8;
+    border-color: #388e3c;
+    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.35);
+    color: #1b5e20;
+  }
+
+  .water-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #e1f5fe;
+    border: 2px solid #4fc3f7;
+    padding: 4px 8px;
+    border-radius: 11px;
+  }
+
+  .water-bar {
+    width: 68px;
+    height: 10px;
+    background: #b3e5fc;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #0288d1;
+  }
+
+  .water-bar-fill {
+    height: 100%;
+    background: #0288d1;
+    width: 100%;
+    transition: width 0.25s ease;
+  }
+
+  /* Garden Grid */
+  .garden-wrapper {
+    background: #7cb342;
+    border: 4px solid #558b2f;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.2);
+    position: relative;
+  }
+
+  .sprinkler-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+
+  #garden-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .plot {
+    aspect-ratio: 1 / 1;
+    background: var(--soil-dry);
+    border: 3px solid var(--soil-border);
+    border-radius: 14px;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 -5px 0 rgba(0,0,0,0.22), 0 3px 6px rgba(0,0,0,0.18);
+    transition: background 0.35s ease, transform 0.12s ease, border-color 0.2s ease;
+    overflow: hidden;
+  }
+
+  .plot:hover {
+    transform: translateY(-2px);
+    border-color: #ffd54f;
+  }
+
+  .plot:active {
+    transform: scale(0.96);
+  }
+
+  .plot.wet {
+    background: var(--soil-wet);
+  }
+
+  .plot.ready {
+    border-color: #ffd54f;
+    box-shadow: 0 0 14px rgba(255, 213, 79, 0.85), inset 0 -5px 0 rgba(0,0,0,0.2);
+  }
+
+  .plot.wilted {
+    border-color: #ef5350;
+    background: #6d4c41;
+  }
+
+  .plot.weeded {
+    border-color: #8bc34a;
+  }
+
+  .plot-emoji {
+    font-size: 2.3rem;
+    line-height: 1;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .plot-emoji.pop {
+    animation: popPlant 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popPlant {
+    0% { transform: scale(0.4); }
+    70% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  .plot-emoji.ready-bounce {
+    animation: readyBob 1.2s ease-in-out infinite;
+  }
+
+  @keyframes readyBob {
+    0%, 100% { transform: translateY(0) scale(1.05); }
+    50% { transform: translateY(-5px) scale(1.12); }
+  }
+
+  .plot-emoji.wilted-shake {
+    filter: grayscale(0.75) sepia(0.5);
+    animation: wiltTilt 1.5s ease-in-out infinite;
+  }
+
+  @keyframes wiltTilt {
+    0%, 100% { transform: rotate(-10deg) scale(0.9); }
+    50% { transform: rotate(10deg) scale(0.85); }
+  }
+
+  .plot-badge {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-size: 0.78rem;
+    background: rgba(255,255,255,0.88);
+    border-radius: 6px;
+    padding: 1px 4px;
+    font-weight: 800;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .plot-status-icon {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    font-size: 0.85rem;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .plot-progress {
+    position: absolute;
+    bottom: 5px;
+    left: 8px;
+    right: 8px;
+    height: 6px;
+    background: rgba(0,0,0,0.35);
+    border-radius: 99px;
+    overflow: hidden;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .plot-progress-fill {
+    height: 100%;
+    background: #aeea00;
+    width: 0%;
+    transition: width 0.25s linear;
+  }
+
+  .plot.wilted .plot-progress-fill {
+    background: #ff5252;
+  }
+
+  .plot-label {
+    position: absolute;
+    bottom: 13px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Shop Panel */
+  .shop-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    border-bottom: 2px solid #e0d6cc;
+    padding-bottom: 6px;
+  }
+
+  .shop-header h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    color: var(--text-dark);
+  }
+
+  .shop-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tab-btn {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    background: #efebe9;
+    border: 2px solid #bcaaa4;
+    border-radius: 8px;
+  }
+
+  .tab-btn.active {
+    background: #ffcc80;
+    border-color: #ef6c00;
+    color: #4e342e;
+  }
+
+  .shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 440px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .shop-item {
+    background: #fff;
+    border: 2px solid #d7ccc8;
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: border-color 0.15s ease;
+  }
+
+  .shop-item.selected-seed {
+    border-color: #4caf50;
+    background: #f1f8e9;
+  }
+
+  .item-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-icon {
+    font-size: 1.8rem;
+    flex-shrink: 0;
+  }
+
+  .item-details {
+    min-width: 0;
+  }
+
+  .item-title {
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .inv-tag {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #a5d6a7;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 0.74rem;
+  }
+
+  .item-meta {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  .item-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .btn-buy {
+    background: #ffb300;
+    color: #3e2723;
+    border: 2px solid #ff8f00;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    border-radius: 8px;
+  }
+
+  .btn-buy:hover:not(:disabled) {
+    background: #ffca28;
+  }
+
+  .btn-select {
+    background: #e0f2f1;
+    color: #00695c;
+    border: 1px solid #80cbc4;
+    padding: 3px 8px;
+    font-size: 0.74rem;
+    border-radius: 7px;
+  }
+
+  /* Floating Text & Particles */
+  .float-text {
+    position: fixed;
+    pointer-events: none;
+    font-weight: 900;
+    font-size: 1rem;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.45);
+    z-index: 50;
+    animation: floatUp 1s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(1.15); }
+  }
+
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.1rem;
+    z-index: 49;
+    animation: burst 0.75s ease-out forwards;
+  }
+
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); }
+  }
+
+  /* Modals / Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(25, 20, 18, 0.76);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .modal {
+    background: #fffdf7;
+    border: 4px solid var(--panel-border);
+    border-radius: 22px;
+    max-width: 500px;
+    width: 100%;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.35);
+    animation: popModal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popModal {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    color: #2e7d32;
+  }
+
+  .modal p {
+    margin: 6px 0;
+    line-height: 1.45;
+    font-size: 0.94rem;
+  }
+
+  .how-to-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    text-align: left;
+    margin: 14px 0;
+    background: #f5efe6;
+    padding: 12px;
+    border-radius: 14px;
+    border: 2px solid #d7ccc8;
+    font-size: 0.84rem;
+  }
+
+  @media (max-width: 460px) {
+    .how-to-grid { grid-template-columns: 1fr; }
+  }
+
+  .how-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .stats-box {
+    background: #f5efe6;
+    border: 2px solid #d7ccc8;
+    border-radius: 14px;
+    padding: 12px;
+    margin: 14px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 14px;
+  }
+
+  .hint-bar {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+    text-align: center;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div id="sky-layer">
+  <div id="celestial-body" class="celestial">☀️</div>
+  <div class="cloud" style="top: 8%; animation-duration: 38s; animation-delay: -5s;">☁️</div>
+  <div class="cloud" style="top: 18%; animation-duration: 52s; animation-delay: -22s; font-size: 1.9rem;">☁️</div>
+  <div class="cloud" style="top: 5%; animation-duration: 45s; animation-delay: -30s; font-size: 2.8rem;">☁️</div>
+</div>
+
+<div id="rain-container"></div>
+
+<div id="app">
+  <!-- Top HUD -->
+  <header class="hud">
+    <div class="brand">
+      <span>🌱</span>
+      <span>Sprout Valley</span>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill" title="Current Coins">
+        <span>🪙</span>
+        <span id="hud-coins">50</span>
+      </div>
+
+      <div class="stat-pill" title="Day & Time of Day">
+        <span id="hud-time-icon">☀️</span>
+        <span>Day <span id="hud-day">1</span><span id="hud-day-cap">/14</span></span>
+        <span style="color:#6d4c41;font-weight:600;">(<span id="hud-time-label">Morning</span>)</span>
+      </div>
+
+      <div class="stat-pill goal-pill" title="Goal: Earn 500 total coins by Day 14">
+        <span>🎯</span>
+        <span><span id="hud-total-earned">0</span>/500</span>
+        <div class="progress-wrap">
+          <div id="hud-goal-bar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="stat-pill" title="Total Score">
+        <span>⭐</span>
+        <span>Score: <span id="hud-score">0</span></span>
+      </div>
+
+      <div class="stat-pill" title="Best Single Harvest">
+        <span>🏆</span>
+        <span>Best: <span id="hud-best">0</span></span>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <button id="btn-next-day" class="btn-sm" title="Advance to Next Day">⏭️ Next Day</button>
+      <button id="btn-pause" class="btn-sm" title="Pause Game">⏸️ Pause</button>
+      <button id="btn-mute" class="btn-sm" title="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <div id="weather-banner">🌧️ Rainy Day! All crops are automatically watered!</div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left: Garden Area -->
+    <section class="card">
+      <div class="toolbar">
+        <div class="tool-group">
+          <button id="tool-seed" class="tool-btn active" data-tool="seed">
+            🌱 Plant (<span id="active-seed-label">Carrot: 2</span>)
+          </button>
+          <button id="tool-water" class="tool-btn" data-tool="water">
+            💧 Water
+          </button>
+          <button id="tool-fertilizer" class="tool-btn" data-tool="fertilizer">
+            🧪 Fertilizer (<span id="inv-fert">0</span>)
+          </button>
+        </div>
+
+        <div class="water-controls">
+          <span style="font-size:0.82rem;font-weight:800;color:#01579b;">💧 <span id="hud-water">10</span>/<span id="hud-water-max">10</span></span>
+          <div class="water-bar">
+            <div id="water-bar-fill" class="water-bar-fill"></div>
+          </div>
+          <button id="btn-refill" class="btn-sm" style="padding:3px 8px;font-size:0.75rem;background:#fff;border-color:#0288d1;color:#01579b;">Refill</button>
+        </div>
+      </div>
+
+      <div class="garden-wrapper">
+        <div class="sprinkler-bar">
+          <span>🌾 Garden Plots: <span id="plot-count">16</span>/24</span>
+          <span>💦 Sprinklers: <span id="sprinkler-count">0</span>/3</span>
+        </div>
+        <div id="garden-grid"></div>
+      </div>
+
+      <div class="hint-bar" id="hint-text">
+        Tip: Click empty soil to plant, click dry crops to water, click weeds 🌿 to clear, and click ripe crops to harvest!
+      </div>
+    </section>
+
+    <!-- Right: Shop & Inventory -->
+    <aside class="card">
+      <div class="shop-header">
+        <h2>🏡 Valley Market</h2>
+        <div class="shop-tabs">
+          <button id="tab-seeds" class="tab-btn active">Seeds</button>
+          <button id="tab-upgrades" class="tab-btn">Supplies & Plots</button>
+        </div>
+      </div>
+      <div id="shop-list" class="shop-list"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Start Screen Overlay -->
+<div id="screen-start" class="overlay">
+  <div class="modal">
+    <div style="font-size:3.2rem;line-height:1;">🌻🚜🌱</div>
+    <h1>Sprout Valley</h1>
+    <p>Grow a thriving cozy farm! Plant seeds, water crops, clear weeds, and earn <strong>500 total coins by Day 14</strong>.</p>
+    <div class="how-to-grid">
+      <div class="how-item"><span>🌱</span><span><strong>Plant & Grow:</strong> Select a seed and click empty soil. Watch crops grow through 4 stages.</span></div>
+      <div class="how-item"><span>💧</span><span><strong>Water Can:</strong> Keep soil moist so crops grow fast and don't wilt. Refill anytime!</span></div>
+      <div class="how-item"><span>🌿</span><span><strong>Pull Weeds:</strong> Click weeds immediately to clear plots and protect your harvest.</span></div>
+      <div class="how-item"><span>🏪</span><span><strong>Upgrade:</strong> Buy higher-value seeds, instant fertilizer, auto-sprinklers, and extra plots.</span></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-start-game" class="btn-primary" style="font-size:1.1rem;padding:12px 28px;">▶ Start Farming</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div id="screen-pause" class="overlay hidden">
+  <div class="modal">
+    <div style="font-size:2.8rem;">⏸️</div>
+    <h1>Game Paused</h1>
+    <p>Take a breather! Your crops are safely waiting for you.</p>
+    <div class="modal-actions">
+      <button id="btn-resume" class="btn-primary">▶ Resume Game</button>
+      <button id="btn-restart-pause" class="btn-sm">🔄 Restart Farm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Win Screen Overlay -->
+<div id="screen-win" class="overlay hidden">
+  <div class="modal">
+    <div style="font-size:3.2rem;">🏆🌻🎉</div>
+    <h1>Harvest Champion!</h1>
+    <p>You reached the 500-coin goal before Day 14 ended! Sprout Valley is flourishing.</p>
+    <div class="stats-box">
+      <div>🪙 Total Earned: <span id="win-earned">0</span></div>
+      <div>📅 Completed On: Day <span id="win-day">14</span></div>
+      <div>⭐ Final Score: <span id="win-score">0</span></div>
+      <div>🥇 Best Harvest: <span id="win-best">0</span></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-endless" class="btn-gold">♾️ Play Endless Mode</button>
+      <button id="btn-restart-win" class="btn-sm">🔄 New Farm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lose Screen Overlay -->
+<div id="screen-lose" class="overlay hidden">
+  <div class="modal">
+    <div style="font-size:3rem;">🍂⏰</div>
+    <h1>Season Ended!</h1>
+    <p>Day 14 has ended and you earned <strong id="lose-earned">0</strong> / 500 coins.</p>
+    <div class="stats-box">
+      <div>🪙 Coins Left: <span id="lose-coins">0</span></div>
+      <div>⭐ Final Score: <span id="lose-score">0</span></div>
+      <div>🥇 Best Harvest: <span id="lose-best">0</span></div>
+      <div>🌾 Crops Harvested: <span id="lose-harvests">0</span></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-retry" class="btn-primary">🔄 Retry Season</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== AUDIO ENGINE (WebAudio API) ==================== */
+  class SoundFX {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+
+    play(type) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      switch (type) {
+        case 'click': {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.065);
+          break;
+        }
+        case 'plant': {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(360, now + 0.11);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.13);
+          break;
+        }
+        case 'water': {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(390, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+          osc.start(now);
+          osc.stop(now + 0.22);
+          break;
+        }
+        case 'weed': {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.12);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.14);
+          break;
+        }
+        case 'coin': {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(784, now);
+          osc.frequency.setValueAtTime(1046.5, now + 0.08);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.start(now);
+          osc.stop(now + 0.27);
+          break;
+        }
+        case 'fertilize': {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.25);
+          break;
+        }
+        case 'win': {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            const t = now + idx * 0.11;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            o.start(t);
+            o.stop(t + 0.36);
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  const sfx = new SoundFX();
+
+  /* ==================== GAME CONFIGURATION ==================== */
+  const CROPS = {
+    carrot: {
+      id: 'carrot',
+      name: 'Carrot',
+      seedCost: 10,
+      sellValue: 22,
+      growTime: 16,      // seconds when watered
+      waterNeeded: 1,    // number of waterings needed across growth
+      stages: ['🌰', '🌱', '🌿', '🥕'],
+      desc: 'Fast-growing starter root crop.'
+    },
+    lettuce: {
+      id: 'lettuce',
+      name: 'Lettuce',
+      seedCost: 18,
+      sellValue: 38,
+      growTime: 24,
+      waterNeeded: 2,
+      stages: ['🌰', '🌱', '🥬', '🥗'],
+      desc: 'Crisp leafy greens with steady profit.'
+    },
+    tomato: {
+      id: 'tomato',
+      name: 'Tomato',
+      seedCost: 30,
+      sellValue: 64,
+      growTime: 34,
+      waterNeeded: 2,
+      stages: ['🌰', '🌱', '🌿', '🍅'],
+      desc: 'Juicy summer vines with strong returns.'
+    },
+    strawberry: {
+      id: 'strawberry',
+      name: 'Strawberry',
+      seedCost: 45,
+      sellValue: 96,
+      growTime: 44,
+      waterNeeded: 3,
+      stages: ['🌰', '🌱', '🌸', '🍓'],
+      desc: 'Sweet berries loved at the market.'
+    },
+    pumpkin: {
+      id: 'pumpkin',
+      name: 'Pumpkin',
+      seedCost: 65,
+      sellValue: 142,
+      growTime: 56,
+      waterNeeded: 3,
+      stages: ['🌰', '🌱', '🍃', '🎃'],
+      desc: 'Hearty autumn giant with big payout.'
+    },
+    sunflower: {
+      id: 'sunflower',
+      name: 'Sunflower',
+      seedCost: 90,
+      sellValue: 205,
+      growTime: 70,
+      waterNeeded: 4,
+      stages: ['🌰', '🌱', '🌿', '🌻'],
+      desc: 'Prize golden blooms worth top coin.'
+    }
+  };
+
+  const CROP_ORDER = ['carrot', 'lettuce', 'tomato', 'strawberry', 'pumpkin', 'sunflower'];
+
+  const DAY_DURATION = 60;       // 60 seconds total per day cycle
+  const NIGHT_START = 48;        // Last 12 seconds are night before next day
+  const GOAL_COINS = 500;
+  const GOAL_DAY = 14;
+  const MAX_PLOTS = 24;
+  const INITIAL_PLOTS = 16;
+  const MAX_SPRINKLERS = 3;
+  const WATER_MAX = 10;
+
+  /* ==================== GAME STATE ==================== */
+  let state = null;
+  let lastFrameTime = 0;
+  let shopTab = 'seeds';
+  let rainBannerTimeout = null;
+
+  function createInitialState() {
+    const plots = [];
+    for (let i = 0; i < INITIAL_PLOTS; i++) {
+      plots.push(createEmptyPlot(i));
+    }
+    return {
+      started: false,
+      paused: false,
+      gameOver: false,
+      endless: false,
+      winShown: false,
+
+      coins: 50,
+      totalEarned: 0,
+      score: 0,
+      bestHarvest: 0,
+      harvestCount: 0,
+
+      day: 1,
+      dayTimer: 0, // 0 to DAY_DURATION
+      isRaining: false,
+
+      water: WATER_MAX,
+      waterMax: WATER_MAX,
+      waterRegenAcc: 0,
+
+      selectedTool: 'seed', // 'seed' | 'water' | 'fertilizer'
+      selectedSeed: 'carrot',
+
+      seeds: {
+        carrot: 2,
+        lettuce: 0,
+        tomato: 0,
+        strawberry: 0,
+        pumpkin: 0,
+        sunflower: 0
+      },
+      fertilizer: 0,
+      sprinklers: 0,
+      plots
+    };
+  }
+
+  function createEmptyPlot(index) {
+    return {
+      id: index,
+      cropId: null,
+      growth: 0,         // 0 to growTime
+      stage: 0,          // 0: seed, 1: sprout, 2: growing, 3: ready
+      watered: false,
+      wateringsDone: 0,
+      moistureTimer: 0,  // seconds remaining of moisture
+      dryTimer: 0,       // seconds unwatered while planted
+      wilted: false,
+      wiltTimer: 0,      // seconds spent wilted before dying
+      hasWeed: false
+    };
+  }
+
+  /* ==================== DOM REFERENCES ==================== */
+  const els = {
+    body: document.body,
+    celestial: document.getElementById('celestial-body'),
+    rainContainer: document.getElementById('rain-container'),
+    weatherBanner: document.getElementById('weather-banner'),
+
+    coins: document.getElementById('hud-coins'),
+    day: document.getElementById('hud-day'),
+    dayCap: document.getElementById('hud-day-cap'),
+    timeIcon: document.getElementById('hud-time-icon'),
+    timeLabel: document.getElementById('hud-time-label'),
+    totalEarned: document.getElementById('hud-total-earned'),
+    goalBar: document.getElementById('hud-goal-bar'),
+    score: document.getElementById('hud-score'),
+    best: document.getElementById('hud-best'),
+
+    water: document.getElementById('hud-water'),
+    waterMax: document.getElementById('hud-water-max'),
+    waterBarFill: document.getElementById('water-bar-fill'),
+
+    toolSeed: document.getElementById('tool-seed'),
+    toolWater: document.getElementById('tool-water'),
+    toolFert: document.getElementById('tool-fertilizer'),
+    activeSeedLabel: document.getElementById('active-seed-label'),
+    invFert: document.getElementById('inv-fert'),
+
+    plotCount: document.getElementById('plot-count'),
+    sprinklerCount: document.getElementById('sprinkler-count'),
+    gardenGrid: document.getElementById('garden-grid'),
+    hintText: document.getElementById('hint-text'),
+
+    tabSeeds: document.getElementById('tab-seeds'),
+    tabUpgrades: document.getElementById('tab-upgrades'),
+    shopList: document.getElementById('shop-list'),
+
+    screenStart: document.getElementById('screen-start'),
+    screenPause: document.getElementById('screen-pause'),
+    screenWin: document.getElementById('screen-win'),
+    screenLose: document.getElementById('screen-lose')
+  };
+
+  /* ==================== VISUAL JUICE HELPERS ==================== */
+  function setupRainDrops() {
+    els.rainContainer.innerHTML = '';
+    for (let i = 0; i < 55; i++) {
+      const drop = document.createElement('div');
+      drop.className = 'raindrop';
+      drop.style.left = Math.random() * 100 + 'vw';
+      drop.style.animationDuration = (0.55 + Math.random() * 0.45) + 's';
+      drop.style.animationDelay = (-Math.random() * 1.5) + 's';
+      els.rainContainer.appendChild(drop);
+    }
+  }
+
+  function showBanner(msg, duration = 4500) {
+    els.weatherBanner.textContent = msg;
+    els.weatherBanner.classList.add('show');
+    clearTimeout(rainBannerTimeout);
+    rainBannerTimeout = setTimeout(() => {
+      els.weatherBanner.classList.remove('show');
+    }, duration);
+  }
+
+  function spawnFloatingText(x, y, text, color = '#ffd54f') {
+    const el = document.createElement('div');
+    el.className = 'float-text';
+    el.textContent = text;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.color = color;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  function spawnParticles(x, y, emojis = ['✨', '🪙', '🌿']) {
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = emojis[i % emojis.length];
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.4 - 0.2);
+      const dist = 36 + Math.random() * 34;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 760);
+    }
+  }
+
+  function getPlotCenter(plotIndex) {
+    const plotEl = els.gardenGrid.children[plotIndex];
+    if (!plotEl) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const rect = plotEl.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2
+    };
+  }
+
+  /* ==================== DAY / NIGHT & WEATHER LOGIC ==================== */
+  function startNewDay(isInitial = false) {
+    if (!isInitial) {
+      state.day += 1;
+    }
+    state.dayTimer = 0;
+
+    // Check Win / Lose condition at end of Day 14 (when transitioning into Day 15)
+    if (!state.endless && state.day > GOAL_DAY) {
+      if (state.totalEarned >= GOAL_COINS) {
+        triggerWin();
+      } else {
+        triggerLose();
+      }
+      return;
+    }
+
+    // Refill water can at start of each day
+    state.water = state.waterMax;
+
+    // 25% chance of rain per day (not on day 1 so player learns watering)
+    state.isRaining = !isInitial && Math.random() < 0.25;
+    els.rainContainer.classList.toggle('active', state.isRaining);
+
+    if (state.isRaining) {
+      waterAllPlots(true);
+      showBanner(`🌧️ Day ${state.day}: Rainy weather! All crops were automatically watered!`);
+    } else if (state.sprinklers > 0 && !isInitial) {
+      applySprinklers();
+      showBanner(`💦 Day ${state.day}: Sprinklers watered ${Math.min(state.plots.length, state.sprinklers * 8)} plots!`);
+    }
+
+    // Spawn occasional weeds at day start
+    spawnRandomWeeds(isInitial ? 1 : 2);
+  }
+
+  function waterAllPlots(fromRain = false) {
+    state.plots.forEach(plot => {
+      waterSinglePlot(plot, fromRain);
+    });
+  }
+
+  function applySprinklers() {
+    // Each sprinkler waters up to 8 plots once per day (3 sprinklers cover all 24 plots)
+    const maxCoverage = state.sprinklers * 8;
+    let wateredCount = 0;
+    for (let i = 0; i < state.plots.length && wateredCount < maxCoverage; i++) {
+      waterSinglePlot(state.plots[i], true);
+      wateredCount++;
+    }
+  }
+
+  function waterSinglePlot(plot, free = false) {
+    plot.watered = true;
+    plot.moistureTimer = 24; // stays wet for 24 seconds
+    plot.dryTimer = 0;
+    if (plot.cropId) {
+      const crop = CROPS[plot.cropId];
+      if (plot.wateringsDone < crop.waterNeeded) {
+        plot.wateringsDone++;
+      }
+      if (plot.wilted) {
+        plot.wilted = false;
+        plot.wiltTimer = 0;
+      }
+    }
+  }
+
+  function spawnRandomWeeds(maxNew = 1) {
+    const emptyCleanPlots = state.plots.filter(p => !p.cropId && !p.hasWeed);
+    if (emptyCleanPlots.length === 0) return;
+    const count = Math.min(maxNew, emptyCleanPlots.length);
+    for (let i = 0; i < count; i++) {
+      if (Math.random() < 0.65) {
+        const idx = Math.floor(Math.random() * emptyCleanPlots.length);
+        const chosen = emptyCleanPlots.splice(idx, 1)[0];
+        chosen.hasWeed = true;
+      }
+    }
+  }
+
+  function updateSkyVisuals() {
+    const t = state.dayTimer;
+    els.body.classList.remove('phase-sunset', 'phase-night', 'weather-rain');
+
+    if (state.isRaining) {
+      els.body.classList.add('weather-rain');
+      els.celestial.textContent = '🌧️';
+      els.timeIcon.textContent = '🌧️';
+      els.timeLabel.textContent = t >= NIGHT_START ? 'Rainy Night' : 'Rainy';
+      return;
+    }
+
+    if (t < 24) {
+      els.celestial.textContent = '☀️';
+      els.timeIcon.textContent = '🌅';
+      els.timeLabel.textContent = 'Morning';
+    } else if (t < 38) {
+      els.celestial.textContent = '☀️';
+      els.timeIcon.textContent = '☀️';
+      els.timeLabel.textContent = 'Afternoon';
+    } else if (t < NIGHT_START) {
+      els.body.classList.add('phase-sunset');
+      els.celestial.textContent = '🌇';
+      els.timeIcon.textContent = '🌇';
+      els.timeLabel.textContent = 'Evening';
+    } else {
+      els.body.classList.add('phase-night');
+      els.celestial.textContent = '🌙';
+      els.timeIcon.textContent = '🌙';
+      els.timeLabel.textContent = 'Night';
+    }
+  }
+
+  /* ==================== SIMULATION TICK ==================== */
+  function updateGame(dt) {
+    if (!state.started || state.paused || state.gameOver) return;
+
+    // Advance Day Timer
+    state.dayTimer += dt;
+    if (state.dayTimer >= DAY_DURATION) {
+      startNewDay(false);
+      if (state.gameOver) return;
+    }
+
+    // Passive Water Can Regeneration (+1 water every 10 seconds)
+    if (state.water < state.waterMax) {
+      state.waterRegenAcc += dt;
+      if (state.waterRegenAcc >= 10) {
+        state.waterRegenAcc = 0;
+        state.water = Math.min(state.waterMax, state.water + 1);
+      }
+    } else {
+      state.waterRegenAcc = 0;
+    }
+
+    // Occasional random weed growth during the day
+    if (Math.random() < dt * 0.035) {
+      spawnRandomWeeds(1);
+    }
+
+    // Update each plot
+    state.plots.forEach((plot, idx) => {
+      // Moisture decay
+      if (state.isRaining) {
+        plot.watered = true;
+        plot.moistureTimer = 24;
+      } else if (plot.watered) {
+        plot.moistureTimer -= dt;
+        if (plot.moistureTimer <= 0) {
+          plot.moistureTimer = 0;
+          plot.watered = false;
+        }
+      }
+
+      if (!plot.cropId) return;
+
+      const crop = CROPS[plot.cropId];
+      const isReady = plot.stage === 3;
+
+      if (isReady) {
+        // Ready crops wait safely to be harvested
+        return;
+      }
+
+      if (plot.watered) {
+        plot.dryTimer = 0;
+        if (plot.wilted) {
+          plot.wilted = false;
+          plot.wiltTimer = 0;
+        }
+
+        // Grow crop; slightly slower at night (0.75x)
+        const nightFactor = state.dayTimer >= NIGHT_START ? 0.75 : 1.0;
+        // Require sufficient waterings to reach final stage
+        const waterRatio = Math.min(1, plot.wateringsDone / crop.waterNeeded);
+        const maxAllowedGrowth = crop.growTime * (waterRatio >= 1 ? 1 : 0.85);
+
+        if (plot.growth < maxAllowedGrowth) {
+          plot.growth = Math.min(maxAllowedGrowth, plot.growth + dt * nightFactor);
+        }
+
+        const prevStage = plot.stage;
+        const pct = plot.growth / crop.growTime;
+        if (pct >= 1 && plot.wateringsDone >= crop.waterNeeded) {
+          plot.stage = 3;
+        } else if (pct >= 0.62) {
+          plot.stage = 2;
+        } else if (pct >= 0.28) {
+          plot.stage = 1;
+        } else {
+          plot.stage = 0;
+        }
+
+        if (plot.stage !== prevStage) {
+          triggerStagePop(idx);
+        }
+      } else {
+        // Unwatered crop progression toward wilting & dying
+        if (!plot.wilted) {
+          plot.dryTimer += dt;
+          if (plot.dryTimer >= 16) {
+            plot.wilted = true;
+            plot.wiltTimer = 0;
+          }
+        } else {
+          plot.wiltTimer += dt;
+          if (plot.wiltTimer >= 16) {
+            // Crop dies and plot clears
+            const pos = getPlotCenter(idx);
+            spawnFloatingText(pos.x, pos.y, '💀 Crop Withered!', '#ef5350');
+            Object.assign(plot, createEmptyPlot(plot.id));
+          }
+        }
+      }
+    });
+  }
+
+  function triggerStagePop(plotIdx) {
+    const plotEl = els.gardenGrid.children[plotIdx];
+    if (!plotEl) return;
+    const emojiEl = plotEl.querySelector('.plot-emoji');
+    if (emojiEl) {
+      emojiEl.classList.remove('pop');
+      void emojiEl.offsetWidth;
+      emojiEl.classList.add('pop');
+    }
+  }
+
+  /* ==================== PLAYER INTERACTIONS ==================== */
+  function handlePlotClick(index) {
+    if (!state.started || state.paused || state.gameOver) return;
+    const plot = state.plots[index];
+    if (!plot) return;
+
+    const pos = getPlotCenter(index);
+
+    // 1. Always allow pulling weeds with one click
+    if (plot.hasWeed) {
+      plot.hasWeed = false;
+      state.score += 5;
+      sfx.play('weed');
+      spawnParticles(pos.x, pos.y, ['🌿', '🍃', '✨']);
+      spawnFloatingText(pos.x, pos.y, '+5 Score (Weed Cleared)', '#aeea00');
+      renderAll();
+      return;
+    }
+
+    // 2. Always harvest immediately if crop is ready
+    if (plot.cropId && plot.stage === 3) {
+      harvestPlot(index);
+      return;
+    }
+
+    // 3. Fertilizer tool on growing crop
+    if (state.selectedTool === 'fertilizer') {
+      if (!plot.cropId) {
+        spawnFloatingText(pos.x, pos.y, 'Plant a seed first!', '#ffcc80');
+        sfx.play('click');
+        return;
+      }
+      if (state.fertilizer <= 0) {
+        spawnFloatingText(pos.x, pos.y, 'No fertilizer!', '#ef5350');
+        sfx.play('click');
+        return;
+      }
+      const crop = CROPS[plot.cropId];
+      state.fertilizer -= 1;
+      plot.wilted = false;
+      plot.wiltTimer = 0;
+      plot.dryTimer = 0;
+      plot.watered = true;
+      plot.moistureTimer = 24;
+      plot.wateringsDone = crop.waterNeeded;
+      plot.growth = Math.min(crop.growTime, plot.growth + crop.growTime * 0.55);
+
+      const pct = plot.growth / crop.growTime;
+      if (pct >= 1) plot.stage = 3;
+      else if (pct >= 0.62) plot.stage = 2;
+      else if (pct >= 0.28) plot.stage = 1;
+
+      sfx.play('fertilize');
+      spawnParticles(pos.x, pos.y, ['🧪', '✨', '⚡']);
+      spawnFloatingText(pos.x, pos.y, 'Boosted Growth!', '#69f0ae');
+      triggerStagePop(index);
+      renderAll();
+      return;
+    }
+
+    // 4. Watering logic (if water tool is active OR clicking a dry/wilted planted crop)
+    if (state.selectedTool === 'water' || (plot.cropId && (!plot.watered || plot.wilted))) {
+      if (state.water <= 0) {
+        spawnFloatingText(pos.x, pos.y, 'Water can empty! Click Refill', '#4fc3f7');
+        sfx.play('click');
+        return;
+      }
+      state.water -= 1;
+      const wasWilted = plot.wilted;
+      waterSinglePlot(plot, false);
+      sfx.play('water');
+      spawnParticles(pos.x, pos.y, ['💧', '💦']);
+      spawnFloatingText(
+        pos.x,
+        pos.y,
+        wasWilted ? '💚 Revived!' : '💧 Watered!',
+        wasWilted ? '#69f0ae' : '#4fc3f7'
+      );
+      renderAll();
+      return;
+    }
+
+    // 5. Planting logic on empty plot
+    if (!plot.cropId) {
+      const seedId = state.selectedSeed;
+      const count = state.seeds[seedId] || 0;
+      if (count <= 0) {
+        spawnFloatingText(pos.x, pos.y, `No ${CROPS[seedId].name} seeds! Buy in Market`, '#ffcc80');
+        sfx.play('click');
+        return;
+      }
+      state.seeds[seedId] -= 1;
+      plot.cropId = seedId;
+      plot.growth = 0;
+      plot.stage = 0;
+      plot.dryTimer = 0;
+      plot.wilted = false;
+      plot.wiltTimer = 0;
+      plot.wateringsDone = plot.watered ? 1 : 0;
+
+      sfx.play('plant');
+      spawnFloatingText(pos.x, pos.y, `Planted ${CROPS[seedId].name}`, '#c5e1a5');
+      triggerStagePop(index);
+      renderAll();
+      return;
+    }
+
+    // 6. Clicking an already watered growing crop gives helpful status feedback
+    const crop = CROPS[plot.cropId];
+    const needMoreWater = plot.wateringsDone < crop.waterNeeded;
+    spawnFloatingText(
+      pos.x,
+      pos.y,
+      needMoreWater
+        ? `Growing... (${plot.wateringsDone}/${crop.waterNeeded} waterings)`
+        : 'Growing nicely!',
+      '#fff59d'
+    );
+    sfx.play('click');
+  }
+
+  function harvestPlot(index) {
+    const plot = state.plots[index];
+    const crop = CROPS[plot.cropId];
+    if (!crop) return;
+
+    const pos = getPlotCenter(index);
+    const earned = crop.sellValue;
+
+    state.coins += earned;
+    state.totalEarned += earned;
+    state.score += earned * 2;
+    state.harvestCount += 1;
+    if (earned > state.bestHarvest) {
+      state.bestHarvest = earned;
+    }
+
+    // Clear plot (preserve moisture if still wet)
+    const keepWet = plot.watered;
+    const keepMoisture = plot.moistureTimer;
+    Object.assign(plot, createEmptyPlot(plot.id));
+    plot.watered = keepWet;
+    plot.moistureTimer = keepMoisture;
+
+    sfx.play('coin');
+    spawnParticles(pos.x, pos.y, ['🪙', '✨', crop.stages[3]]);
+    spawnFloatingText(pos.x, pos.y, `+${earned} coins`, '#ffd54f');
+
+    // Check immediate win if player hits 500 coins before Day 14 ends
+    if (!state.endless && !state.winShown && state.totalEarned >= GOAL_COINS) {
+      renderAll();
+      triggerWin();
+      return;
+    }
+
+    renderAll();
+  }
+
+  /* ==================== SHOP ACTIONS ==================== */
+  function buySeed(seedId) {
+    const crop = CROPS[seedId];
+    if (!crop || state.coins < crop.seedCost) return;
+    state.coins -= crop.seedCost;
+    state.seeds[seedId] += 1;
+    state.selectedSeed = seedId;
+    state.selectedTool = 'seed';
+    sfx.play('coin');
+    renderAll();
+  }
+
+  function selectSeed(seedId) {
+    state.selectedSeed = seedId;
+    state.selectedTool = 'seed';
+    sfx.play('click');
+    renderAll();
+  }
+
+  function buyFertilizer() {
+    const cost = 20;
+    if (state.coins < cost) return;
+    state.coins -= cost;
+    state.fertilizer += 1;
+    state.selectedTool = 'fertilizer';
+    sfx.play('coin');
+    renderAll();
+  }
+
+  function getSprinklerCost() {
+    return 100 + state.sprinklers * 50; // 100, 150, 200
+  }
+
+  function buySprinkler() {
+    if (state.sprinklers >= MAX_SPRINKLERS) return;
+    const cost = getSprinklerCost();
+    if (state.coins < cost) return;
+    state.coins -= cost;
+    state.sprinklers += 1;
+    applySprinklers();
+    sfx.play('coin');
+    showBanner(`💦 Sprinkler #${state.sprinklers} installed! Auto-waters plots daily.`);
+    renderAll();
+  }
+
+  function getExtraPlotCost() {
+    const bought = state.plots.length - INITIAL_PLOTS;
+    return 40 + bought * 15; // 40, 55, 70, ...
+  }
+
+  function buyExtraPlot() {
+    if (state.plots.length >= MAX_PLOTS) return;
+    const cost = getExtraPlotCost();
+    if (state.coins < cost) return;
+    state.coins -= cost;
+    const newPlot = createEmptyPlot(state.plots.length);
+    if (state.isRaining) {
+      waterSinglePlot(newPlot, true);
+    }
+    state.plots.push(newPlot);
+    sfx.play('coin');
+    renderAll();
+  }
+
+  /* ==================== WIN / LOSE / FLOW CONTROLS ==================== */
+  function triggerWin() {
+    state.gameOver = true;
+    state.winShown = true;
+    sfx.play('win');
+    document.getElementById('win-earned').textContent = state.totalEarned;
+    document.getElementById('win-day').textContent = state.day;
+    document.getElementById('win-score').textContent = state.score;
+    document.getElementById('win-best').textContent = state.bestHarvest;
+    els.screenWin.classList.remove('hidden');
+  }
+
+  function triggerLose() {
+    state.gameOver = true;
+    document.getElementById('lose-earned').textContent = state.totalEarned;
+    document.getElementById('lose-coins').textContent = state.coins;
+    document.getElementById('lose-score').textContent = state.score;
+    document.getElementById('lose-best').textContent = state.bestHarvest;
+    document.getElementById('lose-harvests').textContent = state.harvestCount;
+    els.screenLose.classList.remove('hidden');
+  }
+
+  function startNewGame() {
+    state = createInitialState();
+    state.started = true;
+    els.screenStart.classList.add('hidden');
+    els.screenPause.classList.add('hidden');
+    els.screenWin.classList.add('hidden');
+    els.screenLose.classList.add('hidden');
+    startNewDay(true);
+    renderAll();
+  }
+
+  /* ==================== RENDERING ==================== */
+  function renderHUD() {
+    els.coins.textContent = state.coins;
+    els.day.textContent = state.day;
+    els.dayCap.textContent = state.endless ? ' (Endless)' : `/${GOAL_DAY}`;
+    els.totalEarned.textContent = state.totalEarned;
+    const pct = Math.min(100, (state.totalEarned / GOAL_COINS) * 100);
+    els.goalBar.style.width = pct + '%';
+
+    els.score.textContent = state.score;
+    els.best.textContent = state.bestHarvest;
+
+    els.water.textContent = state.water;
+    els.waterMax.textContent = state.waterMax;
+    els.waterBarFill.style.width = ((state.water / state.waterMax) * 100) + '%';
+
+    const selCrop = CROPS[state.selectedSeed];
+    els.activeSeedLabel.textContent = `${selCrop.name}: ${state.seeds[state.selectedSeed]}`;
+    els.invFert.textContent = state.fertilizer;
+
+    els.toolSeed.classList.toggle('active', state.selectedTool === 'seed');
+    els.toolWater.classList.toggle('active', state.selectedTool === 'water');
+    els.toolFert.classList.toggle('active', state.selectedTool === 'fertilizer');
+
+    els.plotCount.textContent = state.plots.length;
+    els.sprinklerCount.textContent = state.sprinklers;
+
+    updateSkyVisuals();
+  }
+
+  function renderGarden() {
+    // Sync plot count in DOM
+    while (els.gardenGrid.children.length < state.plots.length) {
+      const idx = els.gardenGrid.children.length;
+      const div = document.createElement('div');
+      div.className = 'plot';
+      div.innerHTML = `
+        <span class="plot-status-icon"></span>
+        <span class="plot-badge"></span>
+        <div class="plot-emoji"></div>
+        <div class="plot-label"></div>
+        <div class="plot-progress"><div class="plot-progress-fill"></div></div>
+      `;
+      div.addEventListener('click', () => handlePlotClick(idx));
+      els.gardenGrid.appendChild(div);
+    }
+    while (els.gardenGrid.children.length > state.plots.length) {
+      els.gardenGrid.lastChild.remove();
+    }
+
+    state.plots.forEach((plot, i) => {
+      const el = els.gardenGrid.children[i];
+      const statusIcon = el.querySelector('.plot-status-icon');
+      const badge = el.querySelector('.plot-badge');
+      const emoji = el.querySelector('.plot-emoji');
+      const label = el.querySelector('.plot-label');
+      const progWrap = el.querySelector('.plot-progress');
+      const progFill = el.querySelector('.plot-progress-fill');
+
+      el.classList.toggle('wet', plot.watered);
+      el.classList.toggle('ready', Boolean(plot.cropId && plot.stage === 3));
+      el.classList.toggle('wilted', Boolean(plot.cropId && plot.wilted));
+      el.classList.toggle('weeded', plot.hasWeed);
+
+      emoji.classList.remove('ready-bounce', 'wilted-shake');
+
+      if (plot.hasWeed) {
+        statusIcon.textContent = '⚠️';
+        badge.textContent = 'Weed';
+        badge.style.display = 'block';
+        emoji.textContent = '🌿';
+        label.textContent = 'Click to clear';
+        progWrap.style.display = 'none';
+        return;
+      }
+
+      if (!plot.cropId) {
+        statusIcon.textContent = plot.watered ? '💧' : '';
+        badge.style.display = 'none';
+        emoji.textContent = '';
+        label.textContent = '';
+        progWrap.style.display = 'none';
+        return;
+      }
+
+      const crop = CROPS[plot.cropId];
+      emoji.textContent = crop.stages[plot.stage];
+      progWrap.style.display = 'block';
+
+      if (plot.stage === 3) {
+        statusIcon.textContent = '✨';
+        badge.textContent = `+${crop.sellValue}🪙`;
+        badge.style.display = 'block';
+        label.textContent = 'Harvest!';
+        progFill.style.width = '100%';
+        emoji.classList.add('ready-bounce');
+      } else if (plot.wilted) {
+        statusIcon.textContent = '🥀';
+        badge.textContent = 'Wilted!';
+        badge.style.display = 'block';
+        label.textContent = 'Water now!';
+        const diePct = Math.max(0, 100 - (plot.wiltTimer / 16) * 100);
+        progFill.style.width = diePct + '%';
+        emoji.classList.add('wilted-shake');
+      } else {
+        const needsWaterNow = !plot.watered;
+        statusIcon.textContent = needsWaterNow ? '💧' : '💦';
+        badge.textContent = `${plot.wateringsDone}/${crop.waterNeeded}💧`;
+        badge.style.display = 'block';
+        label.textContent = needsWaterNow ? 'Needs water' : crop.name;
+        const growPct = Math.min(100, (plot.growth / crop.growTime) * 100);
+        progFill.style.width = growPct + '%';
+      }
+    });
+  }
+
+  function renderShop() {
+    els.tabSeeds.classList.toggle('active', shopTab === 'seeds');
+    els.tabUpgrades.classList.toggle('active', shopTab === 'upgrades');
+    els.shopList.innerHTML = '';
+
+    if (shopTab === 'seeds') {
+      CROP_ORDER.forEach(seedId => {
+        const crop = CROPS[seedId];
+        const owned = state.seeds[seedId] || 0;
+        const isSelected = state.selectedSeed === seedId && state.selectedTool === 'seed';
+
+        const row = document.createElement('div');
+        row.className = 'shop-item' + (isSelected ? ' selected-seed' : '');
+        row.innerHTML = `
+          <div class="item-info">
+            <div class="item-icon">${crop.stages[3]}</div>
+            <div class="item-details">
+              <div class="item-title">
+                <span>${crop.name}</span>
+                <span class="inv-tag">In Bag: ${owned}</span>
+              </div>
+              <div class="item-meta">
+                ⏱️ ${crop.growTime}s &nbsp;|&nbsp; 💧 ${crop.waterNeeded} water &nbsp;|&nbsp; Sell: <strong>${crop.sellValue}🪙</strong>
+              </div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn-buy" ${state.coins < crop.seedCost ? 'disabled' : ''}>
+              Buy ${crop.seedCost}🪙
+            </button>
+            <button class="btn-select">
+              ${isSelected ? '✓ Selected' : 'Select'}
+            </button>
+          </div>
+        `;
+
+        row.querySelector('.btn-buy').addEventListener('click', () => buySeed(seedId));
+        row.querySelector('.btn-select').addEventListener('click', () => selectSeed(seedId));
+        els.shopList.appendChild(row);
+      });
+    } else {
+      // Fertilizer
+      const fertRow = document.createElement('div');
+      fertRow.className = 'shop-item';
+      fertRow.innerHTML = `
+        <div class="item-info">
+          <div class="item-icon">🧪</div>
+          <div class="item-details">
+            <div class="item-title">
+              <span>Super Fertilizer</span>
+              <span class="inv-tag">Owned: ${state.fertilizer}</span>
+            </div>
+            <div class="item-meta">
+              Instantly boosts a crop by +55% growth & satisfies water needs.
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-buy" ${state.coins < 20 ? 'disabled' : ''}>Buy 20🪙</button>
+        </div>
+      `;
+      fertRow.querySelector('.btn-buy').addEventListener('click', buyFertilizer);
+      els.shopList.appendChild(fertRow);
+
+      // Sprinkler
+      const spCost = getSprinklerCost();
+      const spMaxed = state.sprinklers >= MAX_SPRINKLERS;
+      const spRow = document.createElement('div');
+      spRow.className = 'shop-item';
+      spRow.innerHTML = `
+        <div class="item-info">
+          <div class="item-icon">💦</div>
+          <div class="item-details">
+            <div class="item-title">
+              <span>Auto-Sprinkler</span>
+              <span class="inv-tag">${state.sprinklers}/${MAX_SPRINKLERS}</span>
+            </div>
+            <div class="item-meta">
+              Automatically waters up to 8 plots at the start of every day.
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-buy" ${(spMaxed || state.coins < spCost) ? 'disabled' : ''}>
+            ${spMaxed ? 'Maxed' : `Buy ${spCost}🪙`}
+          </button>
+        </div>
+      `;
+      spRow.querySelector('.btn-buy').addEventListener('click', buySprinkler);
+      els.shopList.appendChild(spRow);
+
+      // Extra Soil Plot
+      const plotCost = getExtraPlotCost();
+      const plotMaxed = state.plots.length >= MAX_PLOTS;
+      const plotRow = document.createElement('div');
+      plotRow.className = 'shop-item';
+      plotRow.innerHTML = `
+        <div class="item-info">
+          <div class="item-icon">🟫</div>
+          <div class="item-details">
+            <div class="item-title">
+              <span>Extra Soil Plot</span>
+              <span class="inv-tag">${state.plots.length}/${MAX_PLOTS}</span>
+            </div>
+            <div class="item-meta">
+              Expand your farm grid (up to 8 extra plots) to grow more crops at once.
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-buy" ${(plotMaxed || state.coins < plotCost) ? 'disabled' : ''}>
+            ${plotMaxed ? 'Maxed' : `Buy ${plotCost}🪙`}
+          </button>
+        </div>
+      `;
+      plotRow.querySelector('.btn-buy').addEventListener('click', buyExtraPlot);
+      els.shopList.appendChild(plotRow);
+    }
+  }
+
+  function renderAll() {
+    renderHUD();
+    renderGarden();
+    renderShop();
+  }
+
+  /* ==================== EVENT LISTENERS ==================== */
+  document.getElementById('btn-start-game').addEventListener('click', () => {
+    sfx.play('click');
+    startNewGame();
+  });
+
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    if (!state.started || state.gameOver) return;
+    state.paused = true;
+    sfx.play('click');
+    els.screenPause.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-resume').addEventListener('click', () => {
+    state.paused = false;
+    lastFrameTime = performance.now();
+    sfx.play('click');
+    els.screenPause.classList.add('hidden');
+  });
+
+  document.getElementById('btn-restart-pause').addEventListener('click', () => {
+    sfx.play('click');
+    startNewGame();
+  });
+
+  document.getElementById('btn-restart-win').addEventListener('click', () => {
+    sfx.play('click');
+    startNewGame();
+  });
+
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    sfx.play('click');
+    startNewGame();
+  });
+
+  document.getElementById('btn-endless').addEventListener('click', () => {
+    state.endless = true;
+    state.gameOver = false;
+    lastFrameTime = performance.now();
+    sfx.play('click');
+    els.screenWin.classList.add('hidden');
+    showBanner('♾️ Endless Mode Activated! Keep growing your dream valley!');
+    renderAll();
+  });
+
+  document.getElementById('btn-mute').addEventListener('click', (e) => {
+    sfx.muted = !sfx.muted;
+    e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+    if (!sfx.muted) sfx.play('click');
+  });
+
+  document.getElementById('btn-next-day').addEventListener('click', () => {
+    if (!state.started || state.paused || state.gameOver) return;
+    sfx.play('click');
+    startNewDay(false);
+    renderAll();
+  });
+
+  document.getElementById('btn-refill').addEventListener('click', () => {
+    if (!state.started || state.paused || state.gameOver) return;
+    state.water = state.waterMax;
+    state.waterRegenAcc = 0;
+    sfx.play('water');
+    renderHUD();
+  });
+
+  els.toolSeed.addEventListener('click', () => {
+    state.selectedTool = 'seed';
+    sfx.play('click');
+    renderAll();
+  });
+
+  els.toolWater.addEventListener('click', () => {
+    state.selectedTool = 'water';
+    sfx.play('click');
+    renderAll();
+  });
+
+  els.toolFert.addEventListener('click', () => {
+    state.selectedTool = 'fertilizer';
+    sfx.play('click');
+    renderAll();
+  });
+
+  els.tabSeeds.addEventListener('click', () => {
+    shopTab = 'seeds';
+    sfx.play('click');
+    renderShop();
+  });
+
+  els.tabUpgrades.addEventListener('click', () => {
+    shopTab = 'upgrades';
+    sfx.play('click');
+    renderShop();
+  });
+
+  /* ==================== MAIN ANIMATION LOOP ==================== */
+  let uiSyncAcc = 0;
+  function loop(now) {
+    if (!lastFrameTime) lastFrameTime = now;
+    const dt = Math.min(0.25, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    if (state && state.started && !state.paused && !state.gameOver) {
+      updateGame(dt);
+      uiSyncAcc += dt;
+      if (uiSyncAcc >= 0.2) {
+        uiSyncAcc = 0;
+        renderHUD();
+        renderGarden();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  /* ==================== BOOT ==================== */
+  setupRainDrops();
+  state = createInitialState();
+  renderAll();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
