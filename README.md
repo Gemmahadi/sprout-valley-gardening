@@ -1,13 +1,19 @@
-# Sprout Valley
+# Graft & Bloom — Botanical Alchemy
 
-A cozy gardening game for the make.fun **best-gardening-game** bounty.
+A cozy cross-breeding gardening game for the make.fun
+**best-gardening-game** bounty.
 
-Plant seeds, water your crops, chase away weeds, and earn **500 coins before
-Day 14 ends** — then keep growing in Endless Mode.
+Grow crops, splice them into exotic hybrids, fill your Botanical
+Almanac and fulfil Guild contracts to win the Grand Botanical Expo:
+discover **8 hybrids** and complete **3 contracts before Day 14 ends**
+— then keep growing in Endless Mode.
 
-- 6 crops (Carrot, Lettuce, Tomato, Strawberry, Pumpkin, Sunflower)
-- 4 growth stages, watering, wilting, rain, weeds
-- Shop: seeds, Super Fertilizer, Auto-Sprinklers, extra plots
+- 6 base crops (Carrot, Lettuce, Tomato, Strawberry, Pumpkin, Sunflower)
+- 12 hybrids across 2 tiers (Tier 2 needs a Sunflower or Strawberry nearby)
+- 18-species Almanac with a Cross-Breeding Guide
+- Guild Contracts that pay out on harvest (60–150 coins)
+- "New Hybrid Discovered!" splash: big plant art + the cross diagram (A + B → hybrid)
+- 4 growth stages, watering, wilting, rain, weeds, fertiliser, sprinklers, extra plots
 - Start screen, pause, win / lose screens, WebAudio sound effects
 
 Play it: open `game/index.html` in a browser (no build step, no server needed).
@@ -16,10 +22,10 @@ Play it: open `game/index.html` in a browser (no build step, no server needed).
 
 - `game/index.html` — the whole game (single self-contained file)
 - `main.ts` — builds the make.fun dossier (`out/dossier.json`)
-- `playtest.py` — automated playthrough (buys, plants, waters, harvests
-  until the 500-coin win screen; verified: 506 coins on Day 2)
-- `screenshots/` — dossier screenshots (start, growing, ready, win)
+- `playtest.py` — automated playthrough (verified: win on Day 2,
+  9 hybrids, 3 contracts, 0 JS errors)
+- `screenshots/` — dossier screenshots (start, splash, ready, win)
 - `vendor/makefun-game.ts` — make.fun dossier builder (vendored)
 
-Built by Gemini (browser) from the brief in the bounty, finished and verified
-by robo (Muse). MIT licensed.
+Built fresh in-session by robo (Muse) with a polish pass for the
+hybrid-discovery splash. MIT licensed.

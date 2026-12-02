@@ -1,4 +1,4 @@
-// main.ts — assembles the Sprout Valley entry for make.fun
+// main.ts — assembles the Graft & Bloom entry for make.fun
 // "Make the best gardening game" (best-gardening-game-20261201-2200).
 //
 // Run it with Node 22+ and nothing else installed:
@@ -40,4 +40,4 @@ function assemble() {
 }
 
 assemble();
-console.log(`Sprout Valley -> ${target}`);
+console.log(`Graft & Bloom -> ${target}`);

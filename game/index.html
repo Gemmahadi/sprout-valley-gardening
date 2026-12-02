@@ -3,781 +3,1047 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sprout Valley — Gardening Game</title>
+<title>Graft &amp; Bloom — Botanical Alchemy</title>
+<link rel="icon" href="data:,">
 <style>
-:root{--green:#3f7d3a;--soil:#8a5a33;--soil2:#a9713f;--cream:#fff8e7;--gold:#f5b301;--ink:#2c2417}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:linear-gradient(180deg,#bfe6f5 0%,#dff3d8 45%,#cdebb0 100%);color:var(--ink);min-height:100vh}
-.wrap{max-width:1080px;margin:0 auto;padding:12px 14px 40px}
-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header h1{margin:0;font-size:30px;letter-spacing:.5px}
-header h1 span{color:var(--green)}
-.hdr-btns{margin-left:auto;display:flex;gap:8px}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:600;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.12)}
-button:hover{filter:brightness(.96)}
-button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:var(--green);color:#fff;font-size:18px;padding:12px 26px}
-button.gold{background:var(--gold);color:#4a3200}
-.hud{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.chip{background:rgba(255,255,255,.92);border-radius:12px;padding:8px 12px;box-shadow:0 2px 0 rgba(0,0,0,.08);font-size:15px}
-.chip small{display:block;font-size:11px;color:#7a6a55;font-weight:700;letter-spacing:.4px}
-.chip span{font-size:20px;font-weight:800}
-.chip small span{font-size:11px}
-.goal{flex:1 1 220px;min-width:210px}
-.goal .track{height:10px;background:#e3d9c2;border-radius:6px;overflow:hidden;margin-top:6px}
-.goal .fill{height:100%;width:0%;background:linear-gradient(90deg,#7ec850,#f5b301);transition:width .3s}
-#banner{min-height:26px;text-align:center;font-weight:700;color:#5b4a1f;margin:2px 0 8px}
-.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.tool.active{background:var(--green);color:#fff}
-.sel-crop{background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.08)}
-main{display:flex;gap:14px;align-items:flex-start}
-#garden-wrap{flex:1;min-width:0;position:relative}
-#garden-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.plot{position:relative;aspect-ratio:1/1;background:linear-gradient(180deg,var(--soil2),var(--soil));border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);overflow:hidden}
-.plot .plot-emoji{font-size:38px;line-height:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
-.plot .bar{position:absolute;left:8px;right:8px;bottom:8px;height:6px;background:rgba(0,0,0,.25);border-radius:4px;overflow:hidden}
-.plot .bar i{display:block;height:100%;background:#8be06a;width:0%}
-.plot .tag{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-.plot.ready{outline:3px solid var(--gold);box-shadow:0 0 14px rgba(245,179,1,.75),inset 0 -4px 0 rgba(0,0,0,.18)}
-.plot.weeded{background:linear-gradient(180deg,#7fae5a,#5d8a3e)}
-.plot.wilted .plot-emoji{filter:grayscale(1) opacity(.75)}
-.plot.dry::after{content:"💧";position:absolute;top:6px;right:8px;font-size:14px;opacity:.85}
-#shop{width:300px;flex:none;background:rgba(255,255,255,.9);border-radius:16px;padding:12px;box-shadow:0 4px 0 rgba(0,0,0,.08)}
-#shop h2{margin:2px 0 10px;font-size:19px}
-.shop-item{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #eee5cf}
-.shop-item:last-child{border-bottom:none}
-.shop-item .ic{font-size:28px}
-.shop-item .info{flex:1;min-width:0}
-.shop-item .nm{font-weight:800}
-.shop-item .sub{font-size:12px;color:#7a6a55}
-.shop-item .bag{font-size:12px;font-weight:700;color:var(--green)}
-.btn-buy{background:var(--gold);color:#4a3200;padding:7px 12px;font-size:14px}
-.screen{position:fixed;inset:0;background:rgba(30,45,20,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-.screen .card{background:var(--cream);border-radius:20px;max-width:520px;width:100%;padding:26px 28px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-.screen h2{margin:0 0 8px;font-size:30px}
-.screen p{margin:8px 0;line-height:1.5}
-.howto{text-align:left;margin:12px auto;max-width:430px;line-height:1.65}
-.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
-.stat{background:#fff;border-radius:12px;padding:10px 14px;min-width:110px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
-.stat b{display:block;font-size:22px}
-.stat span{font-size:12px;color:#7a6a55;font-weight:700}
-.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.hidden{display:none!important}
-#float-layer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
-.float-text{position:absolute;font-weight:900;font-size:20px;color:#e69e00;text-shadow:0 1px 0 #fff,0 2px 4px rgba(0,0,0,.25);animation:floatUp 1.1s ease-out forwards}
-@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-56px)}}
-.particle{position:absolute;font-size:16px;pointer-events:none;animation:burst .8s ease-out forwards}
-@keyframes burst{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(.6)}}
-.rain{position:fixed;inset:0;pointer-events:none;z-index:40;background:repeating-linear-gradient(180deg,transparent 0 90px,rgba(120,180,255,.25) 90px 96px);animation:rainfall .5s linear infinite}
-@keyframes rainfall{from{background-position:0 0}to{background-position:-30px 120px}}
-@media (max-width:760px){
-  main{flex-direction:column}
-  #shop{width:100%}
-  .plot .plot-emoji{font-size:30px}
-  header h1{font-size:24px}
-}
+  :root{
+    --bg1:#0f3d24; --bg2:#14663a; --panel:#fffdf5; --panel2:#f3ead3;
+    --ink:#22301f; --muted:#6b7a5e; --soil:#8a5a33; --soil2:#a9743f;
+    --gold:#e8a91c; --green:#2e7d32; --green2:#43a047; --red:#c62828;
+    --card-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:linear-gradient(180deg,#8ecfee 0%,#bfe3c0 34%,#79b264 62%,#2e7d32 100%);
+    background-attachment:fixed;
+    color:var(--ink); min-height:100vh;
+  }
+  /* Sun + drifting clouds, pure CSS — no external images */
+  body::before{
+    content:'';position:fixed;top:26px;right:6%;width:110px;height:110px;border-radius:50%;
+    background:radial-gradient(circle at 38% 38%,#fffde7,#ffe082 45%,#ffca28 70%,rgba(255,202,40,0) 72%);
+    pointer-events:none;z-index:0;
+  }
+  body::after{
+    content:'';position:fixed;top:70px;left:0;right:0;height:120px;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(ellipse 90px 26px at 18% 40px,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 120px 30px at 55% 80px,rgba(255,255,255,.75),rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 80px 22px at 82% 30px,rgba(255,255,255,.8),rgba(255,255,255,0) 70%);
+    animation:cloudDrift 70s linear infinite alternate;
+  }
+  @keyframes cloudDrift{from{transform:translateX(-24px)}to{transform:translateX(24px)}}
+  #app{max-width:1180px;margin:0 auto;padding:14px 14px 40px;position:relative;z-index:1}
+  #app::after{
+    content:'🌼 🌸 🌷';position:fixed;left:14px;bottom:10px;font-size:22px;pointer-events:none;z-index:1;opacity:.95;
+  }
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .title{display:flex;align-items:center;gap:12px}
+  .logo{font-size:44px;line-height:1}
+  header h1{margin:0;color:#1b5e20;font-size:32px;letter-spacing:.5px;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+  header h1 span{color:#e65100}
+  header p{margin:2px 0 0;color:#2e4a2e;font-size:14px;font-weight:600}
+  .hbtns{display:flex;gap:8px}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:10px}
+  .hbtns button{background:#fffdf5;color:var(--ink);padding:9px 14px;font-size:14px;font-weight:600;box-shadow:var(--card-shadow)}
+  .hbtns button:hover{background:#ffe082}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+  .stat{background:var(--panel);border-radius:12px;padding:8px 14px;min-width:96px;box-shadow:var(--card-shadow);border-top:3px solid var(--green)}
+  .stat .lbl{display:block;font-size:11px;letter-spacing:.6px;color:var(--muted);font-weight:700}
+  .stat .val{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat.goal{flex:1;min-width:280px;border-top-color:var(--gold)}
+  .goalbar{height:9px;background:#e0d6b8;border-radius:6px;margin-top:5px;overflow:hidden}
+  #goal-fill{height:100%;width:0%;background:linear-gradient(90deg,#7cb342,#fdd835);border-radius:6px;transition:width .4s}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .tool{background:var(--panel);padding:10px 15px;font-size:15px;font-weight:700;box-shadow:var(--card-shadow)}
+  .tool:hover{background:#ffe082}
+  .tool.active{background:var(--green);color:#fff;outline:3px solid #ffd54f}
+  .planting{background:#fff3c4;border:2px dashed var(--gold);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}
+  .bag{color:#1b5e20;font-weight:700;font-size:13px}
+  main{display:flex;gap:14px;align-items:flex-start}
+  .garden{flex:1;min-width:0}
+  #garden-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .plot{
+    position:relative;aspect-ratio:1/1;border-radius:12px;cursor:pointer;
+    background:linear-gradient(180deg,var(--soil2),var(--soil));
+    border:3px solid #6d4525;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;user-select:none;-webkit-user-select:none;
+  }
+  .plot:hover{filter:brightness(1.12)}
+  .plot .plot-emoji{font-size:34px;line-height:1;z-index:1}
+  .plot .plot-emoji.dim{opacity:.55;font-size:28px}
+  .plot .plot-label{position:absolute;left:0;right:0;bottom:0;font-size:10px;font-weight:700;
+    text-align:center;color:#fff;background:rgba(0,0,0,.45);padding:2px 1px;z-index:2}
+  .plot .plot-bar{position:absolute;left:6px;right:6px;bottom:20px;height:5px;border-radius:3px;
+    background:rgba(0,0,0,.35);z-index:2;overflow:hidden}
+  .plot .plot-bar i{display:block;height:100%;background:#8bc34a}
+  .plot:not(.locked)::before{content:'';position:absolute;top:0;left:0;right:0;height:7px;background:linear-gradient(180deg,#9ccc65,#689f38);border-radius:9px 9px 0 0;z-index:0}
+  .plot.ready{border-color:var(--gold);animation:readyPulse 1.4s ease-in-out infinite}
+  .plot.ready .plot-emoji{font-size:42px}
+  .plot.ready .plot-bar i{background:#ffd54f}
+  @keyframes readyPulse{
+    0%,100%{box-shadow:0 0 0 3px #ffd54f,0 0 10px 2px rgba(255,213,79,.55),inset 0 -6px 0 rgba(0,0,0,.18)}
+    50%{box-shadow:0 0 0 5px #ffe082,0 0 26px 9px rgba(255,213,79,.9),inset 0 -6px 0 rgba(0,0,0,.18)}
+  }
+  .plot.wilted{filter:saturate(.35) brightness(.85)}
+  .plot.weeded{background:linear-gradient(180deg,#5d7a3a,#42592a);border-color:#33451f}
+  .plot.locked{background:linear-gradient(180deg,#4e4e4e,#333);border-color:#222;cursor:pointer}
+  .plot.cross-ready{border-color:#ffd54f;border-style:dashed;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,213,79,.7)}50%{box-shadow:0 0 0 6px rgba(255,213,79,0)}}
+  .garden-hint{color:#f1f8e9;font-size:13px;margin:10px 2px 0;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+  aside{width:352px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+  .panel{background:var(--panel);border-radius:14px;padding:12px 14px;box-shadow:var(--card-shadow)}
+  .panel h2{margin:0 0 10px;font-size:17px}
+  .panel h2 .almanac-count{float:right;color:var(--green);font-size:15px}
+  .mini{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .shop-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #e8dfc5}
+  .shop-item:last-child{border-bottom:0}
+  .si-emoji{font-size:30px}
+  .si-info{flex:1;min-width:0}
+  .si-info b{font-size:14px}
+  .si-info span{display:block;font-size:12px;color:var(--muted)}
+  .si-info .si-bag{color:var(--green);font-weight:700}
+  .btn-buy{background:var(--gold);color:#3e2c00;font-weight:800;padding:8px 12px;font-size:13px;white-space:nowrap}
+  .btn-buy:hover:not(:disabled){background:#ffc233}
+  .btn-buy:disabled{background:#cfc8ae;color:#8a8468;cursor:not-allowed}
+  .order{background:#eef6e3;border:1px solid #b9d69a;border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:14px}
+  .order b{color:#1b5e20}
+  .order .pay{float:right;font-weight:800;color:#8d6e00}
+  .almanac-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .alm-tile{background:var(--panel2);border-radius:9px;padding:6px 2px;text-align:center;font-size:10px;font-weight:700;min-height:56px}
+  .alm-tile .a-emoji{font-size:22px;display:block}
+  .alm-tile.locked-tile{color:#9a9a8a;background:#eceadf}
+  .guide-row{display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-bottom:1px dashed #e0d6b8}
+  .guide-row:last-child{border-bottom:0}
+  .guide-row .g-emo{font-size:18px}
+  .guide-row .g-name{font-weight:700}
+  .guide-row .g-tier{margin-left:auto;font-size:11px;color:var(--muted)}
+  .overlay{position:fixed;inset:0;background:rgba(10,30,16,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .card{background:var(--panel);border-radius:18px;max-width:560px;width:100%;padding:26px 28px;box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center;max-height:92vh;overflow:auto}
+  .card h1{margin:0 0 4px;font-size:32px}
+  .card h2{margin:0 0 8px;font-size:28px}
+  .card p{font-size:15px;line-height:1.5}
+  .howto{text-align:left;background:var(--panel2);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;line-height:1.65}
+  .bigbtn{background:var(--green);color:#fff;font-size:19px;font-weight:800;padding:14px 30px;border-radius:12px;margin-top:6px}
+  .bigbtn:hover{background:var(--green2)}
+  .bigbtn.alt{background:#8d6e00}
+  .winstats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .winstats .ws{background:var(--panel2);border-radius:10px;padding:10px 16px;min-width:100px}
+  .winstats .ws b{display:block;font-size:24px}
+  .winstats .ws span{font-size:12px;color:var(--muted);font-weight:700}
+  #banner{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1b5e20;color:#fff;
+    font-weight:700;font-size:15px;padding:11px 20px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:80;max-width:92vw;text-align:center}
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+  .fx-float{position:absolute;font-weight:800;font-size:18px;color:#ffd54f;text-shadow:0 2px 4px rgba(0,0,0,.6);animation:floatUp 1.1s ease-out forwards}
+  .fx-part{position:absolute;font-size:16px;animation:floatUp 1s ease-out forwards}
+  @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-52px)}}
+  /* New-hybrid splash */
+  #splash-new-hybrid{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(10,30,16,.45);cursor:pointer}
+  .splash-card{background:linear-gradient(180deg,#fffdf5,#fff3c4);border:4px solid var(--gold);border-radius:22px;padding:26px 42px;text-align:center;box-shadow:0 0 0 6px rgba(255,213,79,.35),0 18px 50px rgba(0,0,0,.5);animation:splashPop .35s ease-out}
+  @keyframes splashPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .splash-kicker{font-size:15px;font-weight:800;letter-spacing:2px;color:#8d6e00}
+  .splash-frame{background:radial-gradient(circle,#fff8d6,#ffe082 65%,#ffd54f);border:4px solid var(--gold);border-radius:50%;width:180px;height:180px;display:flex;align-items:center;justify-content:center;margin:12px auto 6px;box-shadow:0 0 0 6px rgba(255,213,79,.3),0 8px 24px rgba(0,0,0,.35)}
+  .splash-emoji{font-size:118px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+  .splash-name{font-size:30px;font-weight:800;color:#1b5e20}
+  .splash-traits{font-size:15px;font-weight:700;color:var(--muted);margin-top:4px}
+  .splash-cross{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+  .splash-cross .cx-emoji{font-size:34px;line-height:1}
+  .splash-cross .cx-plus,.splash-cross .cx-arrow{font-size:22px;font-weight:800;color:#8d6e00}
+  .splash-score{font-size:20px;font-weight:800;color:#8d6e00;margin-top:8px}
+  .splash-hint{font-size:12px;color:var(--muted);margin-top:10px}
+  .hidden{display:none !important}
+  @media (max-width:900px){
+    main{flex-direction:column}
+    aside{width:100%}
+    header h1{font-size:26px}
+    .plot .plot-emoji{font-size:26px}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="app">
   <header>
-    <h1>🌻 Sprout <span>Valley</span></h1>
-    <div class="hdr-btns">
-      <button id="btn-mute" title="Sound on/off">🔊 Sound</button>
-      <button id="btn-pause" title="Pause">⏸ Pause</button>
+    <div class="title">
+      <span class="logo">🌻</span>
+      <div>
+        <h1>Graft <span>&amp;</span> Bloom</h1>
+        <p>Botanical Alchemy — cross-breed your way to the Grand Expo</p>
+      </div>
+    </div>
+    <div class="hbtns">
+      <button id="btn-sound">🔊 Sound</button>
+      <button id="btn-pause">⏸ Pause</button>
     </div>
   </header>
 
-  <div class="hud">
-    <div class="chip"><small>🪙 COINS</small><span id="hud-coins">50</span></div>
-    <div class="chip"><small>📅 DAY</small><span><span id="hud-day">1</span> • <span id="hud-phase">Morning</span></span></div>
-    <div class="chip"><small>💧 WATER</small><span><span id="hud-water">10</span>/10</span></div>
-    <div class="chip"><small>⭐ SCORE</small><span id="hud-score">0</span></div>
-    <div class="chip goal"><small>🎯 GOAL — <span id="hud-total-earned">0</span>/500 COINS BY DAY 14</small><div class="track"><div class="fill" id="goal-fill"></div></div></div>
-  </div>
+  <section class="hud">
+    <div class="stat"><span class="lbl">🪙 COINS</span><span class="val" id="hud-coins">50</span></div>
+    <div class="stat"><span class="lbl">📅 DAY</span><span class="val"><span id="hud-day">1</span> · <span id="hud-phase">Morning</span></span></div>
+    <div class="stat"><span class="lbl">💧 WATER</span><span class="val"><span id="hud-water">10</span>/10</span></div>
+    <div class="stat"><span class="lbl">⭐ SCORE</span><span class="val" id="hud-score">0</span></div>
+    <div class="stat"><span class="lbl">💰 EARNED</span><span class="val" id="hud-total-earned">0</span></div>
+    <div class="stat goal">
+      <span class="lbl">🎯 GOAL — 8 HYBRIDS + 3 CONTRACTS BY DAY 14</span>
+      <span class="val">🌱 <span id="hud-hybrids">0</span>/8 &nbsp; 📜 <span id="hud-contracts">0</span>/3</span>
+      <div class="goalbar"><div id="goal-fill"></div></div>
+    </div>
+  </section>
 
-  <div id="banner"></div>
-
-  <div class="tools">
+  <section class="toolbar">
     <button class="tool active" id="tool-seed">🌱 Seed</button>
     <button class="tool" id="tool-water">💧 Water</button>
-    <button class="tool" id="tool-fertilizer">✨ Fertilizer</button>
-    <button id="btn-refill">🪣 Refill Water</button>
-    <span class="sel-crop" id="selected-crop">🌱 Planting: Carrot</span>
-  </div>
+    <button class="tool" id="tool-fertilizer">✨ Fertilizer <span id="fert-count">(0)</span></button>
+    <button class="tool" id="btn-refill">🪣 Refill Water</button>
+    <span class="planting" id="planting-label">🌱 Planting: Carrot</span>
+    <span class="bag" id="bag-label"></span>
+  </section>
 
   <main>
-    <div id="garden-wrap">
+    <section class="garden">
       <div id="garden-grid"></div>
-    </div>
-    <aside id="shop"><h2>🛒 Valley Market</h2><div id="shop-items"></div></aside>
+      <p class="garden-hint">💡 Cross-breeding: plant two <b>different</b> crops next to an empty plot, pick the 💧 Water tool and water the empty plot — a hybrid sprouts! Dashed gold plots can cross right now. 🌸 Tier-2 hybrids need a Sunflower or Strawberry within 1 tile.</p>
+    </section>
+    <aside>
+      <div class="panel">
+        <h2>🛒 Seed Shop</h2>
+        <div id="shop"></div>
+      </div>
+      <div class="panel">
+        <h2>📜 Guild Contracts</h2>
+        <div id="orders"></div>
+        <p class="mini">A contract completes automatically when you harvest a matching crop.</p>
+      </div>
+      <div class="panel">
+        <h2>📖 Almanac <span class="almanac-count" id="almanac-count">0/18</span></h2>
+        <div id="almanac"></div>
+      </div>
+      <div class="panel">
+        <h2>🧬 Cross-Breeding Guide</h2>
+        <div id="guide"></div>
+        <p class="mini">🌸 = Tier-2: needs a Sunflower or Strawberry within 1 tile of the empty plot.</p>
+      </div>
+    </aside>
   </main>
 </div>
 
-<div class="screen" id="screen-start">
+<div id="banner" class="hidden"></div>
+<div id="fx"></div>
+
+<div id="splash-new-hybrid" class="hidden">
+  <div class="splash-card">
+    <div class="splash-kicker">🌟 NEW HYBRID! 🌟</div>
+    <div class="splash-frame"><span class="splash-emoji" id="splash-emoji">🌞</span></div>
+    <div class="splash-name" id="splash-name">Sun-Radish</div>
+    <div class="splash-traits" id="splash-traits">Fast + Gold</div>
+    <div class="splash-cross" id="splash-cross">
+      <span class="cx-emoji" id="splash-parent-a">🥕</span>
+      <span class="cx-plus">+</span>
+      <span class="cx-emoji" id="splash-parent-b">🌻</span>
+      <span class="cx-arrow">→</span>
+      <span class="cx-emoji" id="splash-cross-result">🌞</span>
+    </div>
+    <div class="splash-score" id="splash-score">+120 score</div>
+    <div class="splash-hint">Tap to continue</div>
+  </div>
+</div>
+
+<div id="screen-start" class="overlay">
   <div class="card">
-    <h2>🌻 Sprout Valley</h2>
-    <p><b>A cozy gardening game.</b> Plant seeds, water your crops, and earn <b>500 coins before Day 14 ends</b>!</p>
+    <h1>🌻 Graft &amp; Bloom</h1>
+    <p><b>A cozy cross-breeding gardening game.</b> Grow crops, splice them into exotic hybrids, fill your Botanical Almanac and fulfil Guild contracts to win the Grand Botanical Expo!</p>
     <div class="howto">
       🌱 <b>Plant:</b> pick the Seed tool, tap an empty plot.<br>
       💧 <b>Water:</b> tap a dry crop (or the Water tool). Dry crops wilt after 16s!<br>
-      🥕 <b>Harvest:</b> tap a golden Ready crop to sell it.<br>
-      🌾 <b>Weeds:</b> tap them to clear (+5 score).<br>
+      🧬 <b>Cross-breed:</b> plant two <b>different</b> crops next to an empty plot, then water the empty plot — a brand-new hybrid sprouts there.<br>
+      🌸 <b>Tier-2 hybrids</b> need a Sunflower or Strawberry within 1 tile.<br>
+      🌿 <b>Weeds:</b> tap them to clear (+5 score).<br>
       🛒 <b>Shop:</b> buy seeds, fertilizer, sprinklers and extra plots.<br>
-      🌧 <b>Rain</b> waters everything. Each day lasts 60 seconds.
+      📜 <b>Guild contracts:</b> harvest the requested crop to get paid.<br>
+      🏆 <b>Win:</b> discover <b>8 hybrids</b> and complete <b>3 contracts</b> before Day 14 ends!
     </div>
-    <div class="btnrow"><button class="primary" id="btn-start-game">▶ Start Farming</button></div>
-    <p style="font-size:13px;color:#7a6a55">6 crops • 24 plots • win at 500 coins • endless mode after you win</p>
+    <button class="bigbtn" id="btn-start-game">▶ Start Farming</button>
+    <p class="mini">18 species • 12 hybrids • 60-second days • endless mode after you win</p>
   </div>
 </div>
 
-<div class="screen hidden" id="screen-win">
+<div id="screen-win" class="overlay hidden">
   <div class="card">
-    <h2>🏆 Harvest Champion!</h2>
-    <p>You reached the 500-coin goal before Day 14 ended! Sprout Valley is flourishing.</p>
-    <div class="stats">
-      <div class="stat"><b id="win-earned">0</b><span>Total Earned</span></div>
-      <div class="stat"><b id="win-day">0</b><span>Completed On Day</span></div>
-      <div class="stat"><b id="win-score">0</b><span>Final Score</span></div>
-      <div class="stat"><b id="win-best">0</b><span>Best Harvest</span></div>
+    <h2>🏆 Botanical Champion!</h2>
+    <p>You discovered enough hybrids and fulfilled the Guild's contracts — the Grand Botanical Expo is yours!</p>
+    <div class="winstats">
+      <div class="ws"><b id="win-earned">0</b><span>Total Earned</span></div>
+      <div class="ws"><b id="win-day">1</b><span>Completed On Day</span></div>
+      <div class="ws"><b id="win-hybrids">0</b><span>Hybrids Discovered</span></div>
+      <div class="ws"><b id="win-score">0</b><span>Final Score</span></div>
     </div>
-    <div class="btnrow">
-      <button class="gold" id="btn-endless">♾️ Play Endless Mode</button>
-      <button id="btn-new-farm">↻ New Farm</button>
-    </div>
+    <button class="bigbtn" id="btn-endless">♾️ Play Endless Mode</button>
+    <button class="bigbtn alt" id="btn-new-farm">↻ New Farm</button>
   </div>
 </div>
 
-<div class="screen hidden" id="screen-lose">
+<div id="screen-lose" class="overlay hidden">
   <div class="card">
     <h2>🥀 Season Over</h2>
-    <p>Day 14 ended before you reached 500 coins. The valley believes in you — try again!</p>
-    <div class="stats">
-      <div class="stat"><b id="lose-earned">0</b><span>Total Earned</span></div>
-      <div class="stat"><b id="lose-day">14</b><span>Days Played</span></div>
-    </div>
-    <div class="btnrow"><button class="primary" id="btn-retry">↻ Try Again</button></div>
+    <p id="lose-reason">Day 14 ended before you reached the Expo goal.</p>
+    <button class="bigbtn" id="btn-retry">↻ Try Again</button>
   </div>
 </div>
 
-<div class="screen hidden" id="screen-pause">
-  <div class="card">
-    <h2>⏸ Paused</h2>
-    <p>Take a breath. Your crops will wait.</p>
-    <div class="btnrow"><button class="primary" id="btn-resume">▶ Resume</button></div>
-  </div>
-</div>
-
-<div id="float-layer"></div>
 <script>
-"use strict";
-/* Sprout Valley — a cozy gardening game. Single file, no external assets. */
-
-const $ = (id) => document.getElementById(id);
-
-const CROPS = [
-  { id: "carrot",     name: "Carrot",     emoji: "🥕", cost: 10, grow: 16, water: 1, sell: 22, blurb: "Fast and reliable." },
-  { id: "lettuce",    name: "Lettuce",    emoji: "🥬", cost: 18, grow: 24, water: 2, sell: 38, blurb: "Crisp and quick." },
-  { id: "tomato",     name: "Tomato",     emoji: "🍅", cost: 30, grow: 34, water: 2, sell: 64, blurb: "A juicy classic." },
-  { id: "strawberry", name: "Strawberry", emoji: "🍓", cost: 45, grow: 44, water: 3, sell: 96, blurb: "Sweet and pricey." },
-  { id: "pumpkin",    name: "Pumpkin",    emoji: "🎃", cost: 65, grow: 56, water: 3, sell: 142, blurb: "A big autumn prize." },
-  { id: "sunflower",  name: "Sunflower",  emoji: "🌻", cost: 90, grow: 70, water: 4, sell: 205, blurb: "A tall golden giant." },
-];
-const cropById = (id) => CROPS.find((c) => c.id === id);
-
-const GOAL = 500, LAST_DAY = 14, DAY_LEN = 60;
-const WATER_MAX = 10, MOISTURE = 24, DRY_WILT = 16, WILT_DIE = 16;
-const SPRINKLER_PRICES = [100, 150, 200];
-const PLOT_PRICES = [40, 60, 80, 100, 120, 140, 160, 180];
-
-function freshState() {
-  return {
-    started: false, paused: false, over: false, endless: false,
-    coins: 50, earned: 0, score: 0,
-    day: 1, t: 0, water: WATER_MAX,
-    seeds: { carrot: 2, lettuce: 0, tomato: 0, strawberry: 0, pumpkin: 0, sunflower: 0 },
-    fert: 0, sprinklers: 0, plots: 16, extraBought: 0,
-    tool: "seed", crop: "carrot", muted: false,
-    harvests: 0, weedsCleared: 0, best: 0,
-    regen: 0, weedTimer: 16, sprinklerTimer: 0,
-    cells: [],
-  };
-}
-let S = freshState();
-function newCell() {
-  return { weed: false, crop: null, growth: 0, moisture: 0, wilted: false, dry: 0, wiltT: 0, fed: false };
-}
-for (let i = 0; i < 16; i++) S.cells.push(newCell());
-
-/* ---------- sound: tiny WebAudio bleeps, no audio files ---------- */
-let AC = null;
-function audio() {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
-  if (AC && AC.state === "suspended") AC.resume();
-  return AC;
-}
-function tone(freq, dur, type, vol, when) {
-  if (S.muted) return;
-  const ac = audio();
-  if (!ac) return;
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type || "sine";
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(vol || 0.12, ac.currentTime + (when || 0));
-  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + (when || 0) + dur);
-  o.connect(g); g.connect(ac.destination);
-  o.start(ac.currentTime + (when || 0));
-  o.stop(ac.currentTime + (when || 0) + dur + 0.02);
-}
-const sfx = {
-  plant() { tone(420, 0.09, "triangle", 0.10); tone(640, 0.10, "triangle", 0.08, 0.07); },
-  water() { tone(520, 0.12, "sine", 0.09); tone(380, 0.14, "sine", 0.07, 0.08); },
-  harvest() { tone(660, 0.10, "triangle", 0.12); tone(880, 0.14, "triangle", 0.12, 0.08); },
-  coin() { tone(990, 0.08, "square", 0.05); tone(1320, 0.12, "square", 0.05, 0.06); },
-  error() { tone(160, 0.18, "sawtooth", 0.07); },
-  weed() { tone(300, 0.08, "triangle", 0.09); tone(500, 0.10, "triangle", 0.08, 0.06); },
-  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.12, i * 0.13)); },
-  rain() { tone(700, 0.3, "sine", 0.05); tone(900, 0.3, "sine", 0.04, 0.15); },
+'use strict';
+// ---------- DATA ----------
+const CROPS = {
+  carrot:       {name:'Carrot',       emoji:'🥕', cost:10, grow:16, water:1, sell:22,  traits:['Root','Fast'],    tier:0},
+  lettuce:      {name:'Lettuce',      emoji:'🥬', cost:18, grow:24, water:2, sell:38,  traits:['Fresh','Leafy'],  tier:0},
+  tomato:       {name:'Tomato',       emoji:'🍅', cost:30, grow:34, water:2, sell:64,  traits:['Juicy','Fiery'],  tier:0},
+  strawberry:   {name:'Strawberry',   emoji:'🍓', cost:45, grow:44, water:3, sell:96,  traits:['Sweet','Fresh'],  tier:0},
+  pumpkin:      {name:'Pumpkin',      emoji:'🎃', cost:65, grow:56, water:3, sell:142, traits:['Giant','Hardy'],  tier:0},
+  sunflower:    {name:'Sunflower',    emoji:'🌻', cost:90, grow:70, water:4, sell:205, traits:['Gold','Tall'],    tier:0},
+  'sun-radish': {name:'Sun-Radish',   emoji:'🌞', cost:0,  grow:40, water:3, sell:330, traits:['Fast','Gold'],    tier:1},
+  crunchroot:   {name:'Crunchroot',   emoji:'🥒', cost:0,  grow:20, water:2, sell:76,  traits:['Crunchy','Root'], tier:1},
+  'salad-bowl': {name:'Salad Bowl',   emoji:'🥗', cost:0,  grow:28, water:2, sell:115, traits:['Fresh','Leafy'],  tier:1},
+  'berry-tomato':{name:'Berry Tomato',emoji:'🍒', cost:0,  grow:38, water:3, sell:172, traits:['Sweet','Juicy'],  tier:1},
+  jackberry:    {name:'Jackberry',    emoji:'🫐', cost:0,  grow:50, water:3, sell:255, traits:['Sweet','Giant'],  tier:1},
+  'sun-pumpkin':{name:'Sun-Pumpkin',  emoji:'🍊', cost:0,  grow:62, water:4, sell:350, traits:['Gold','Giant'],   tier:1},
+  'ember-carrot':{name:'Ember Carrot',emoji:'🌶️',cost:0,  grow:24, water:2, sell:128, traits:['Fast','Fiery'],   tier:2},
+  'mint-leaf':  {name:'Mint Leaf',    emoji:'🌿', cost:0,  grow:32, water:2, sell:154, traits:['Fresh','Sweet'],  tier:2},
+  'fire-gourd': {name:'Fire Gourd',   emoji:'🍆', cost:0,  grow:44, water:3, sell:284, traits:['Fiery','Giant'],  tier:2},
+  'golden-berry':{name:'Golden Berry',emoji:'🍇',cost:0,  grow:56, water:4, sell:410, traits:['Gold','Sweet'],   tier:2},
+  'giant-cabbage':{name:'Giant Cabbage',emoji:'🥦',cost:0, grow:38, water:3, sell:256, traits:['Giant','Leafy'], tier:2},
+  'iron-carrot':{name:'Iron Carrot',  emoji:'🌰', cost:0,  grow:34, water:3, sell:241, traits:['Root','Hardy'],   tier:2},
 };
+const BASE_IDS = ['carrot','lettuce','tomato','strawberry','pumpkin','sunflower'];
+const HYBRIDS = [
+  {a:'carrot',     b:'sunflower',  id:'sun-radish',    tier:1},
+  {a:'carrot',     b:'lettuce',    id:'crunchroot',    tier:1},
+  {a:'lettuce',    b:'tomato',     id:'salad-bowl',    tier:1},
+  {a:'tomato',     b:'strawberry', id:'berry-tomato',  tier:1},
+  {a:'strawberry', b:'pumpkin',    id:'jackberry',     tier:1},
+  {a:'pumpkin',    b:'sunflower',  id:'sun-pumpkin',   tier:1},
+  {a:'carrot',     b:'tomato',     id:'ember-carrot',  tier:2},
+  {a:'lettuce',    b:'strawberry', id:'mint-leaf',     tier:2},
+  {a:'tomato',     b:'pumpkin',    id:'fire-gourd',    tier:2},
+  {a:'strawberry', b:'sunflower',  id:'golden-berry',  tier:2},
+  {a:'lettuce',    b:'pumpkin',    id:'giant-cabbage', tier:2},
+  {a:'carrot',     b:'pumpkin',    id:'iron-carrot',   tier:2},
+];
+const HYBRID_BY_KEY = {};
+HYBRIDS.forEach(h => { HYBRID_BY_KEY[[h.a, h.b].sort().join('+')] = h; });
+const ALL_IDS = BASE_IDS.concat(HYBRIDS.map(h => h.id));
+const TRAITS = [];
+ALL_IDS.forEach(id => CROPS[id].traits.forEach(t => { if (!TRAITS.includes(t)) TRAITS.push(t); }));
+const DAY_LEN = 60, LAST_DAY = 14, WIN_HYBRIDS = 8, WIN_CONTRACTS = 3;
 
-/* ---------- build the garden grid and the shop ---------- */
-function buildGrid() {
-  const g = $("garden-grid");
-  g.innerHTML = "";
-  while (S.cells.length < S.plots) S.cells.push(newCell());
-  S.cells.length = S.plots;
-  S.cells.forEach((cell, i) => {
-    const d = document.createElement("div");
-    d.className = "plot";
-    d.innerHTML = '<span class="plot-emoji"></span><span class="tag"></span><span class="bar"><i></i></span>';
-    d.addEventListener("click", () => onPlot(i));
-    g.appendChild(d);
-  });
-  renderPlots();
+// ---------- STATE ----------
+const S = {
+  started:false, paused:false, over:false, endless:false,
+  coins:50, earned:0, score:0, water:10,
+  day:1, dayT:0,
+  plots:[], plotEls:[],
+  bag:{carrot:2, lettuce:0, tomato:0, strawberry:0, pumpkin:0, sunflower:0},
+  fertilizer:0, sprinklers:0, extraBought:0,
+  selectedSeed:'carrot', tool:'seed',
+  discovered:{}, hybrids:0, contractsDone:0, contracts:[],
+  muted:false, waterTimer:0, sprinklerTimer:0, weedTimer:0,
+};
+function newPlot(r, c) {
+  return {row:r, col:c, crop:null, progress:0, moisture:0, dry:0,
+    wilted:false, dead:false, fertilized:false, weed:false, locked:!(r < 4 && c < 4)};
+}
+function plotAt(r, c) {
+  if (r < 0 || r > 4 || c < 0 || c > 4) return null;
+  return S.plots[r * 5 + c];
+}
+function plotPrice() { return 40 + 15 * S.extraBought; }
+function sprinklerPrice() { return [100, 150, 200][S.sprinklers] || 200; }
+function contractPay(cropId) {
+  return Math.min(150, Math.max(60, Math.round(CROPS[cropId].sell * 0.6)));
 }
 
-function buildShop() {
-  const host = $("shop-items");
-  host.innerHTML = "";
-  CROPS.forEach((c) => {
-    const d = document.createElement("div");
-    d.className = "shop-item";
-    d.innerHTML =
-      '<div class="ic">' + c.emoji + '</div>' +
-      '<div class="info"><div class="nm">' + c.name + ' Seeds</div>' +
-      '<div class="sub">' + c.grow + 's grow • 💧' + c.water + ' • sells 🪙' + c.sell + ' — ' + c.blurb + '</div>' +
-      '<div class="bag" id="bag-' + c.id + '">In Bag: 0</div></div>' +
-      '<button class="btn-buy" data-kind="seed" data-id="' + c.id + '">Buy 🪙' + c.cost + '</button>';
-    host.appendChild(d);
-  });
-  const extra = [
-    { kind: "fert", ic: "✨", nm: "Super Fertilizer", sub: "+55% growth • use the ✨ tool on a crop", bag: "bag-fert", label: "Owned: 0", price: 20 },
-    { kind: "sprinkler", ic: "🚿", nm: "Auto-Sprinkler", sub: "Waters dry crops for free, every second", bag: "bag-sprinkler", label: "Owned: 0/3", price: 100 },
-    { kind: "plot", ic: "➕", nm: "Extra Plot", sub: "Adds 1 garden plot (max 24)", bag: "bag-plots", label: "Plots: 16/24", price: 40 },
-  ];
-  extra.forEach((x) => {
-    const d = document.createElement("div");
-    d.className = "shop-item";
-    d.innerHTML =
-      '<div class="ic">' + x.ic + '</div>' +
-      '<div class="info"><div class="nm">' + x.nm + '</div>' +
-      '<div class="sub">' + x.sub + '</div>' +
-      '<div class="bag" id="' + x.bag + '">' + x.label + '</div></div>' +
-      '<button class="btn-buy" data-kind="' + x.kind + '">Buy 🪙' + x.price + '</button>';
-    host.appendChild(d);
-  });
-  host.querySelectorAll(".btn-buy").forEach((b) => b.addEventListener("click", () => buy(b.dataset.kind, b.dataset.id)));
-  renderShop();
+// ---------- AUDIO ----------
+let AC = null;
+function beep(freq, dur, type, vol, when) {
+  if (S.muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.12, AC.currentTime + (when || 0));
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + (when || 0) + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(AC.currentTime + (when || 0)); o.stop(AC.currentTime + (when || 0) + dur);
+  } catch (e) { /* audio unavailable */ }
+}
+function sfx(kind) {
+  if (kind === 'plant') beep(520, 0.09, 'sine', 0.12);
+  else if (kind === 'water') beep(300, 0.12, 'sine', 0.10);
+  else if (kind === 'coin') { beep(880, 0.08, 'sine', 0.12); beep(1320, 0.12, 'sine', 0.10, 0.07); }
+  else if (kind === 'clear') beep(420, 0.07, 'triangle', 0.10);
+  else if (kind === 'error') beep(180, 0.15, 'square', 0.07);
+  else if (kind === 'buy') { beep(660, 0.08, 'triangle', 0.11); beep(990, 0.10, 'triangle', 0.09, 0.06); }
+  else if (kind === 'fanfare') { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, 'triangle', 0.12, i * 0.09)); }
+  else if (kind === 'win') { [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.2, 'triangle', 0.12, i * 0.11)); }
 }
 
-/* ---------- rendering ---------- */
-function phaseName() {
-  if (S.t < 15) return "Morning";
-  if (S.t < 30) return "Afternoon";
-  if (S.t < 45) return "Evening";
-  return "Night";
-}
-
-function renderHUD() {
-  $("hud-coins").textContent = S.coins;
-  $("hud-day").textContent = S.day;
-  $("hud-phase").textContent = phaseName();
-  $("hud-water").textContent = S.water;
-  $("hud-score").textContent = S.score;
-  $("hud-total-earned").textContent = S.earned;
-  $("goal-fill").style.width = Math.min(100, (S.earned / GOAL) * 100) + "%";
-  const c = cropById(S.crop);
-  $("selected-crop").textContent =
-    (S.tool === "seed" ? "🌱 Planting: " : S.tool === "water" ? "💧 Watering — " : "✨ Feeding — ") + c.name;
-}
-
-function stageEmoji(cell) {
-  if (cell.wilted) return "🥀";
-  const c = cropById(cell.crop);
-  if (cell.growth >= 0.66) return c.emoji;
-  if (cell.growth >= 0.33) return "🌿";
-  return "🌱";
-}
-
-function renderPlots() {
-  const grid = $("garden-grid");
-  S.cells.forEach((cell, i) => {
-    const d = grid.children[i];
-    if (!d) return;
-    const em = d.querySelector(".plot-emoji");
-    const tag = d.querySelector(".tag");
-    const bar = d.querySelector(".bar i");
-    let cls = "plot";
-    let emoji = "";
-    let tagTxt = "";
-    let pct = 0;
-    if (cell.weed) {
-      cls += " weeded";
-      emoji = "🌾";
-      tagTxt = "Weed! Tap to clear";
-    } else if (cell.crop) {
-      const c = cropById(cell.crop);
-      emoji = stageEmoji(cell);
-      pct = Math.round(cell.growth * 100);
-      if (cell.growth >= 1) {
-        cls += " ready";
-        tagTxt = "Ready! Tap to harvest";
-      } else if (cell.wilted) {
-        cls += " wilted";
-        tagTxt = "Wilted! Water now";
-      } else if (cell.moisture <= 0) {
-        cls += " dry";
-        tagTxt = "Needs water";
-      } else {
-        tagTxt = c.name + " " + pct + "%";
-      }
-      if (cell.fed) tagTxt += " ✨";
-    }
-    d.className = cls;
-    em.textContent = emoji;
-    tag.textContent = tagTxt;
-    bar.style.width = pct + "%";
-  });
-}
-
-function renderShop() {
-  CROPS.forEach((c) => {
-    const bag = $("bag-" + c.id);
-    if (bag) bag.textContent = "In Bag: " + S.seeds[c.id];
-  });
-  const fb = $("bag-fert");
-  if (fb) fb.textContent = "Owned: " + S.fert;
-  const sb = $("bag-sprinkler");
-  if (sb) sb.textContent = "Owned: " + S.sprinklers + "/3";
-  const pb = $("bag-plots");
-  if (pb) pb.textContent = "Plots: " + S.plots + "/24";
-  document.querySelectorAll("#shop-items .btn-buy").forEach((b) => {
-    const kind = b.dataset.kind, id = b.dataset.id;
-    let price = 0, off = false;
-    if (kind === "seed") {
-      price = cropById(id).cost;
-      off = S.coins < price;
-      b.textContent = "Buy 🪙" + price;
-    } else if (kind === "fert") {
-      price = 20;
-      off = S.coins < price;
-      b.textContent = "Buy 🪙20";
-    } else if (kind === "sprinkler") {
-      if (S.sprinklers >= 3) { off = true; b.textContent = "MAX"; }
-      else { price = SPRINKLER_PRICES[S.sprinklers]; off = S.coins < price; b.textContent = "Buy 🪙" + price; }
-    } else if (kind === "plot") {
-      if (S.plots >= 24) { off = true; b.textContent = "MAX"; }
-      else { price = PLOT_PRICES[S.extraBought]; off = S.coins < price; b.textContent = "Buy 🪙" + price; }
-    }
-    b.disabled = off;
-  });
-}
-
-function renderTools() {
-  ["seed", "water", "fertilizer"].forEach((t) => {
-    const b = $("tool-" + t);
-    if (b) b.classList.toggle("active", S.tool === t);
-  });
-}
-
-function render() { renderHUD(); renderPlots(); renderShop(); renderTools(); }
-
-/* ---------- banner + juice ---------- */
+// ---------- HELPERS ----------
+const $ = id => document.getElementById(id);
 let bannerTimer = null;
-function banner(msg, ms) {
-  $("banner").textContent = msg;
-  if (bannerTimer) clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { $("banner").textContent = ""; }, ms || 3500);
+function toast(msg, ms) {
+  const b = $('banner');
+  b.textContent = msg;
+  b.classList.remove('hidden');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.classList.add('hidden'), ms || 2600);
+}
+let splashTimer = null;
+function showHybridSplash(crop, parents) {
+  $('splash-emoji').textContent = crop.emoji || '🌱';
+  $('splash-name').textContent = crop.name;
+  $('splash-traits').textContent = crop.traits.join(' + ');
+  $('splash-score').textContent = '+120 score';
+  const cross = $('splash-cross');
+  if (parents && parents.length === 2 && CROPS[parents[0]] && CROPS[parents[1]]) {
+    $('splash-parent-a').textContent = CROPS[parents[0]].emoji;
+    $('splash-parent-b').textContent = CROPS[parents[1]].emoji;
+    $('splash-cross-result').textContent = crop.emoji || '🌱';
+    cross.classList.remove('hidden');
+  } else {
+    cross.classList.add('hidden');
+  }
+  $('splash-new-hybrid').classList.remove('hidden');
+  clearTimeout(splashTimer);
+  splashTimer = setTimeout(hideHybridSplash, 2000);
+}
+function hideHybridSplash() {
+  clearTimeout(splashTimer);
+  $('splash-new-hybrid').classList.add('hidden');
+}
+function fxAt(el, text, cls) {
+  const r = el.getBoundingClientRect();
+  const s = document.createElement('span');
+  s.className = cls || 'fx-float';
+  s.textContent = text;
+  s.style.left = (r.left + r.width / 2 - 14) + 'px';
+  s.style.top = (r.top + 8) + 'px';
+  $('fx').appendChild(s);
+  s.addEventListener('animationend', () => s.remove());
+}
+function burst(el) {
+  const parts = ['✨', '🌟', '💧', '🍃'];
+  for (let i = 0; i < 5; i++) {
+    const r = el.getBoundingClientRect();
+    const s = document.createElement('span');
+    s.className = 'fx-part';
+    s.textContent = parts[i % parts.length];
+    s.style.left = (r.left + Math.random() * r.width) + 'px';
+    s.style.top = (r.top + Math.random() * r.height * 0.6) + 'px';
+    $('fx').appendChild(s);
+    s.addEventListener('animationend', () => s.remove());
+  }
+}
+function phaseName() {
+  if (S.dayT < 15) return 'Morning';
+  if (S.dayT < 30) return 'Afternoon';
+  if (S.dayT < 45) return 'Evening';
+  return 'Night';
+}
+function isReady(p) { return p.crop && p.progress >= 1; }
+
+// ---------- CROSS-BREEDING ----------
+function crossAt(r, c) {
+  const dirs = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  const seen = [];
+  for (const d of dirs) {
+    const q = plotAt(r + d[0], c + d[1]);
+    if (q && q.crop && CROPS[q.crop].tier === 0 && seen.indexOf(q.crop) === -1) seen.push(q.crop);
+  }
+  if (seen.length < 2) return null;
+  const h = HYBRID_BY_KEY[[seen[0], seen[1]].sort().join('+')];
+  if (!h) return {pair: seen, noRecipe: true};
+  if (h.tier === 2 && !hasFloweringNeighbour(r, c)) return {hybrid: h, blocked: true};
+  return {hybrid: h, blocked: false};
+}
+function hasFloweringNeighbour(r, c) {
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const q = plotAt(r + dr, c + dc);
+    if (q && q.crop && (q.crop === 'sunflower' || q.crop === 'strawberry')) return true;
+  }
+  return false;
 }
 
-function floatText(x, y, txt) {
-  const layer = $("float-layer");
-  const s = document.createElement("span");
-  s.className = "float-text";
-  s.textContent = txt;
-  s.style.left = x + "px";
-  s.style.top = y + "px";
-  layer.appendChild(s);
-  setTimeout(() => s.remove(), 1150);
+// ---------- RENDER: GRID ----------
+function buildGrid() {
+  const grid = $('garden-grid');
+  grid.innerHTML = '';
+  S.plotEls = [];
+  S.plots = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    const p = newPlot(r, c);
+    S.plots.push(p);
+    const el = document.createElement('div');
+    el.className = 'plot';
+    el.dataset.row = r; el.dataset.col = c; el.dataset.crop = '';
+    el.innerHTML = '<span class="plot-emoji"></span><span class="plot-bar"><i></i></span><span class="plot-label"></span>';
+    el.addEventListener('click', () => onPlotClick(r * 5 + c));
+    grid.appendChild(el);
+    S.plotEls.push(el);
+  }
+}
+function renderPlot(i) {
+  const p = S.plots[i], el = S.plotEls[i];
+  const em = el.querySelector('.plot-emoji');
+  const lb = el.querySelector('.plot-label');
+  const bar = el.querySelector('.plot-bar');
+  const barFill = bar.querySelector('i');
+  el.dataset.crop = p.crop || '';
+  el.classList.toggle('locked', p.locked);
+  el.classList.toggle('weeded', p.weed);
+  el.classList.toggle('wilted', p.wilted && !p.dead);
+  el.classList.toggle('ready', !!isReady(p));
+  let crossReady = false;
+  if (p.locked) {
+    em.textContent = '🔒'; em.classList.remove('dim');
+    lb.textContent = plotPrice() + 'c to unlock';
+    bar.style.display = 'none';
+  } else if (p.weed) {
+    em.textContent = '🌾'; em.classList.remove('dim');
+    lb.textContent = 'Weed! Tap to clear';
+    bar.style.display = 'none';
+  } else if (p.dead) {
+    em.textContent = '🥀'; em.classList.remove('dim');
+    lb.textContent = 'Withered — tap to clear';
+    bar.style.display = 'none';
+  } else if (!p.crop) {
+    em.textContent = '';
+    const res = crossAt(p.row, p.col);
+    crossReady = !!(res && res.hybrid && !res.blocked);
+    lb.textContent = crossReady ? '✨ Cross here!' : '';
+    bar.style.display = 'none';
+  } else {
+    const crop = CROPS[p.crop];
+    const stage = isReady(p) ? 3 : Math.min(3, Math.floor(p.progress * 4));
+    if (stage === 0) { em.textContent = '🌱'; em.classList.remove('dim'); }
+    else if (stage === 1) { em.textContent = '🍃'; em.classList.remove('dim'); }
+    else if (stage === 2) { em.textContent = crop.emoji; em.classList.add('dim'); }
+    else { em.textContent = crop.emoji; em.classList.remove('dim'); }
+    lb.textContent = isReady(p) ? 'Ready! Tap to harvest'
+      : crop.name + ' ' + Math.floor(p.progress * 100) + '%' + (p.wilted ? ' • wilted!' : '');
+    bar.style.display = 'block';
+    barFill.style.width = Math.floor(p.progress * 100) + '%';
+  }
+  el.classList.toggle('cross-ready', crossReady);
+}
+function renderGrid() { for (let i = 0; i < 25; i++) renderPlot(i); }
+function renderHUD() {
+  $('hud-coins').textContent = S.coins;
+  $('hud-day').textContent = S.day;
+  $('hud-phase').textContent = phaseName();
+  $('hud-water').textContent = S.water;
+  $('hud-score').textContent = S.score;
+  $('hud-total-earned').textContent = S.earned;
+  $('hud-hybrids').textContent = S.hybrids;
+  $('hud-contracts').textContent = S.contractsDone;
+  const pct = Math.round(((S.hybrids / WIN_HYBRIDS) + (S.contractsDone / WIN_CONTRACTS)) / 2 * 100);
+  $('goal-fill').style.width = Math.min(100, pct) + '%';
+  $('fert-count').textContent = '(' + S.fertilizer + ')';
+  $('planting-label').textContent = '🌱 Planting: ' + CROPS[S.selectedSeed].name;
+  $('bag-label').textContent = BASE_IDS.map(id => CROPS[id].emoji + '×' + S.bag[id]).join('  ');
 }
 
-function burst(x, y) {
-  const layer = $("float-layer");
-  const bits = ["✨", "🌟", "💛", "🌿", "✨", "💛"];
-  bits.forEach((ch, k) => {
-    const s = document.createElement("span");
-    s.className = "particle";
-    s.textContent = ch;
-    s.style.left = x + "px";
-    s.style.top = y + "px";
-    const ang = (k / bits.length) * Math.PI * 2 + Math.random() * 0.6;
-    const dist = 34 + Math.random() * 30;
-    s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
-    s.style.setProperty("--dy", Math.sin(ang) * dist - 20 + "px");
-    layer.appendChild(s);
-    setTimeout(() => s.remove(), 850);
+// ---------- RENDER: SHOP ----------
+function renderShop() {
+  const shop = $('shop');
+  shop.innerHTML = '';
+  BASE_IDS.forEach(id => {
+    const c = CROPS[id];
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.dataset.seed = id;
+    row.innerHTML = '<span class="si-emoji">' + c.emoji + '</span>' +
+      '<div class="si-info"><b>' + c.name + ' Seeds</b>' +
+      '<span>' + c.grow + 's grow • 💧' + c.water + ' • sells ' + c.sell + ' — ' + c.traits.join(' + ') + '</span>' +
+      '<span class="si-bag">In Bag: ' + S.bag[id] + '</span></div>';
+    const btn = document.createElement('button');
+    btn.className = 'btn-buy';
+    btn.textContent = 'Buy 🪙' + c.cost;
+    btn.disabled = S.coins < c.cost;
+    btn.addEventListener('click', e => { e.stopPropagation(); buySeed(id); });
+    row.appendChild(btn);
+    row.addEventListener('click', () => {
+      if (S.bag[id] > 0) { S.selectedSeed = id; setTool('seed'); renderHUD(); }
+    });
+    shop.appendChild(row);
+  });
+  // Fertilizer
+  const fRow = document.createElement('div');
+  fRow.className = 'shop-item';
+  fRow.innerHTML = '<span class="si-emoji">✨</span>' +
+    '<div class="si-info"><b>Super Fertilizer</b>' +
+    '<span>+55% growth on one crop — click a planted crop with the ✨ tool</span>' +
+    '<span class="si-bag">In Bag: ' + S.fertilizer + '</span></div>';
+  const fBtn = document.createElement('button');
+  fBtn.className = 'btn-buy';
+  fBtn.textContent = 'Buy 🪙20';
+  fBtn.disabled = S.coins < 20;
+  fBtn.addEventListener('click', () => {
+    if (S.coins < 20) return;
+    S.coins -= 20; S.fertilizer++;
+    sfx('buy'); renderShop(); renderHUD();
+  });
+  fRow.appendChild(fBtn);
+  shop.appendChild(fRow);
+  // Sprinkler
+  const sRow = document.createElement('div');
+  sRow.className = 'shop-item';
+  sRow.innerHTML = '<span class="si-emoji">💦</span>' +
+    '<div class="si-info"><b>Auto-Sprinkler</b>' +
+    '<span>Waters 2 dry crops per second, free</span>' +
+    '<span class="si-bag">Owned: ' + S.sprinklers + ' / 3</span></div>';
+  const sBtn = document.createElement('button');
+  sBtn.className = 'btn-buy';
+  sBtn.textContent = S.sprinklers >= 3 ? 'MAX' : 'Buy 🪙' + sprinklerPrice();
+  sBtn.disabled = S.sprinklers >= 3 || S.coins < sprinklerPrice();
+  sBtn.addEventListener('click', () => {
+    if (S.sprinklers >= 3 || S.coins < sprinklerPrice()) return;
+    S.coins -= sprinklerPrice(); S.sprinklers++;
+    toast('💦 Auto-Sprinkler installed! (' + S.sprinklers + '/3)');
+    sfx('buy'); renderShop(); renderHUD();
+  });
+  sRow.appendChild(sBtn);
+  shop.appendChild(sRow);
+  // Extra plot
+  const lockedLeft = S.plots.filter(p => p.locked).length;
+  const pRow = document.createElement('div');
+  pRow.className = 'shop-item';
+  pRow.innerHTML = '<span class="si-emoji">🟫</span>' +
+    '<div class="si-info"><b>Extra Plot</b>' +
+    '<span>Unlock a locked plot (' + lockedLeft + ' locked left)</span>' +
+    '<span class="si-bag">Next price: ' + plotPrice() + 'c</span></div>';
+  const pBtn = document.createElement('button');
+  pBtn.className = 'btn-buy';
+  pBtn.textContent = lockedLeft === 0 ? 'ALL OPEN' : 'Buy 🪙' + plotPrice();
+  pBtn.disabled = lockedLeft === 0 || S.coins < plotPrice();
+  pBtn.addEventListener('click', () => {
+    if (S.coins < plotPrice()) return;
+    const target = S.plots.find(p => p.locked);
+    if (!target) return;
+    S.coins -= plotPrice(); S.extraBought++;
+    target.locked = false;
+    toast('🟫 New plot unlocked! (' + (25 - S.plots.filter(p => p.locked).length) + '/25)');
+    sfx('buy'); renderShop(); renderHUD(); renderGrid();
+  });
+  pRow.appendChild(pBtn);
+  shop.appendChild(pRow);
+}
+function buySeed(id) {
+  const c = CROPS[id];
+  if (S.coins < c.cost) { toast('Not enough coins for ' + c.name + ' seeds!'); sfx('error'); return; }
+  S.coins -= c.cost;
+  S.bag[id]++;
+  S.selectedSeed = id;
+  setTool('seed');
+  sfx('buy');
+  renderShop(); renderHUD();
+}
+
+// ---------- RENDER: ALMANAC + GUIDE ----------
+function renderAlmanac() {
+  const box = $('almanac');
+  box.innerHTML = '';
+  $('almanac-count').textContent = Object.keys(S.discovered).length + '/18';
+  const grid = document.createElement('div');
+  grid.className = 'almanac-grid';
+  ALL_IDS.forEach(id => {
+    const c = CROPS[id];
+    const t = document.createElement('div');
+    t.className = 'alm-tile' + (S.discovered[id] ? '' : ' locked-tile');
+    t.innerHTML = '<span class="a-emoji">' + (S.discovered[id] ? c.emoji : '❓') + '</span>' +
+      (S.discovered[id] ? c.name : '???');
+    grid.appendChild(t);
+  });
+  box.appendChild(grid);
+}
+function renderGuide() {
+  const box = $('guide');
+  box.innerHTML = '';
+  HYBRIDS.forEach(h => {
+    const a = CROPS[h.a], b = CROPS[h.b], c = CROPS[h.id];
+    const row = document.createElement('div');
+    row.className = 'guide-row';
+    row.innerHTML = '<span class="g-emo">' + a.emoji + '</span><span>+</span>' +
+      '<span class="g-emo">' + b.emoji + '</span><span>=</span>' +
+      '<span class="g-emo">' + (S.discovered[h.id] ? c.emoji : '❓') + '</span>' +
+      '<span class="g-name">' + (S.discovered[h.id] ? c.name : '???') + '</span>' +
+      '<span class="g-tier">' + (h.tier === 2 ? '🌸 Tier 2' : 'Tier 1') + '</span>';
+    box.appendChild(row);
   });
 }
 
-function plotCenter(i) {
-  const d = $("garden-grid").children[i];
-  if (!d) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  const r = d.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+// ---------- CONTRACTS ----------
+function newContract() {
+  for (let tries = 0; tries < 20; tries++) {
+    let ct;
+    if (Math.random() < 0.6) {
+      const trait = TRAITS[Math.floor(Math.random() * TRAITS.length)];
+      ct = {type: 'trait', target: trait, pay: null};
+    } else {
+      const h = HYBRIDS[Math.floor(Math.random() * HYBRIDS.length)];
+      ct = {type: 'hybrid', target: h.id, pay: contractPay(h.id)};
+    }
+    const dup = S.contracts.some(c => c.type === ct.type && c.target === ct.target);
+    if (!dup) return ct;
+  }
+  return {type: 'trait', target: 'Fast', pay: null};
+}
+function renderOrders() {
+  const box = $('orders');
+  box.innerHTML = '';
+  S.contracts.forEach(ct => {
+    const row = document.createElement('div');
+    row.className = 'order';
+    if (ct.type === 'hybrid') {
+      const c = CROPS[ct.target];
+      row.innerHTML = '<span class="pay">+' + ct.pay + 'c</span>Deliver 1 <b>' + c.name + '</b> ' + c.emoji;
+    } else {
+      row.innerHTML = '<span class="pay">+60–150c</span>Deliver 1 crop with the <b>' + ct.target + '</b> trait';
+    }
+    box.appendChild(row);
+  });
+}
+function checkContracts(cropId) {
+  const crop = CROPS[cropId];
+  let changed = false;
+  S.contracts.forEach((ct, i) => {
+    let done = false, pay = 0;
+    if (ct.type === 'hybrid' && cropId === ct.target) { done = true; pay = ct.pay; }
+    if (ct.type === 'trait' && crop.traits.indexOf(ct.target) !== -1) {
+      done = true; pay = contractPay(cropId);
+    }
+    if (done) {
+      S.coins += pay; S.earned += pay;
+      S.contractsDone++;
+      toast('📜 Contract complete! +' + pay + ' coins');
+      sfx('coin');
+      S.contracts[i] = newContract();
+      changed = true;
+    }
+  });
+  if (changed) { renderOrders(); renderHUD(); checkWin(); }
 }
 
-/* ---------- player actions ---------- */
-function onPlot(i) {
+// ---------- DISCOVERY + WIN / LOSE ----------
+function discover(id, parents) {
+  if (S.discovered[id]) return;
+  S.discovered[id] = true;
+  const crop = CROPS[id];
+  if (crop.tier > 0) {
+    S.hybrids++;
+    S.score += 120;
+    showHybridSplash(crop, parents);
+    toast('🌟 New Hybrid Discovered: ' + crop.name + '! +120 score', 3400);
+    sfx('fanfare');
+  } else {
+    sfx('plant');
+  }
+  renderAlmanac(); renderGuide(); renderHUD();
+  checkWin();
+}
+function checkWin() {
+  if (S.endless || S.over) return;
+  if (S.hybrids >= WIN_HYBRIDS && S.contractsDone >= WIN_CONTRACTS) doWin();
+}
+function doWin() {
+  S.over = true;
+  $('win-earned').textContent = S.earned;
+  $('win-day').textContent = S.day;
+  $('win-hybrids').textContent = S.hybrids;
+  $('win-score').textContent = S.score;
+  $('screen-win').classList.remove('hidden');
+  sfx('win');
+}
+function doLose(reason) {
+  if (S.over) return;
+  S.over = true;
+  $('lose-reason').textContent = reason;
+  $('screen-lose').classList.remove('hidden');
+  sfx('error');
+}
+
+// ---------- ACTIONS ----------
+function setTool(t) {
+  S.tool = t;
+  ['seed', 'water', 'fertilizer'].forEach(k => {
+    $('tool-' + k).classList.toggle('active', k === t);
+  });
+}
+function onPlotClick(i) {
   if (!S.started || S.paused || S.over) return;
-  const cell = S.cells[i];
-  if (!cell) return;
-  if (cell.weed) {
-    cell.weed = false;
+  const p = S.plots[i];
+  if (p.locked) { buyPlot(i); return; }
+  if (p.weed) {
+    p.weed = false;
     S.score += 5;
-    S.weedsCleared++;
-    sfx.weed();
-    const p = plotCenter(i);
-    floatText(p.x, p.y, "+5");
-    render();
+    toast('🌿 Weed cleared! +5 score');
+    sfx('clear');
+    renderPlot(i); renderHUD();
     return;
   }
-  if (cell.crop) {
-    if (cell.growth >= 1) { harvest(i); return; }
-    if (S.tool === "fertilizer") { feed(i); return; }
-    if (cell.moisture <= 0 || cell.wilted) { waterPlot(i); return; }
-    return; // already wet: nothing to do
-  }
-  if (S.tool === "seed") plant(i);
-}
-
-function plant(i) {
-  const cell = S.cells[i];
-  const c = cropById(S.crop);
-  if ((S.seeds[S.crop] || 0) <= 0) {
-    sfx.error();
-    banner("No " + c.name + " seeds — buy more in the shop!");
+  if (p.dead) {
+    p.crop = null; p.dead = false; p.progress = 0; p.moisture = 0; p.dry = 0; p.wilted = false;
+    sfx('clear');
+    renderPlot(i);
     return;
   }
-  S.seeds[S.crop]--;
-  cell.crop = S.crop;
-  cell.growth = 0;
-  cell.moisture = 0;
-  cell.wilted = false;
-  cell.dry = 0;
-  cell.wiltT = 0;
-  cell.fed = false;
-  sfx.plant();
-  render();
+  if (!p.crop) {
+    if (S.tool === 'seed') plantSeed(i);
+    else if (S.tool === 'water') tryCross(i);
+    else toast('Fertilizer only works on a planted crop.');
+    return;
+  }
+  if (isReady(p)) { harvest(i); return; }
+  if (S.tool === 'fertilizer') fertilize(i);
+  else waterPlot(i);
 }
-
+function plantSeed(i) {
+  const p = S.plots[i];
+  const id = S.selectedSeed;
+  if (S.bag[id] <= 0) {
+    toast('No ' + CROPS[id].name + ' seeds — buy some in the shop!');
+    sfx('error');
+    return;
+  }
+  S.bag[id]--;
+  p.crop = id; p.progress = 0; p.moisture = 0; p.dry = 0; p.wilted = false; p.fertilized = false;
+  discover(id);
+  sfx('plant');
+  renderPlot(i); renderShop(); renderHUD();
+}
 function waterPlot(i) {
-  const cell = S.cells[i];
-  const c = cropById(cell.crop);
+  const p = S.plots[i];
+  if (!p.crop) return;
+  const c = CROPS[p.crop];
   if (S.water < c.water) {
-    sfx.error();
-    banner("Not enough water — press Refill Water!");
+    toast('Not enough water — hit Refill!');
+    sfx('error');
     return;
   }
   S.water -= c.water;
-  cell.moisture = MOISTURE;
-  cell.wilted = false;
-  cell.wiltT = 0;
-  cell.dry = 0;
-  sfx.water();
-  render();
+  p.moisture = 24; p.dry = 0; p.wilted = false;
+  sfx('water');
+  renderPlot(i); renderHUD();
 }
-
-function feed(i) {
-  const cell = S.cells[i];
-  if (S.fert <= 0) {
-    sfx.error();
-    banner("No fertilizer — buy Super Fertilizer in the shop!");
+function tryCross(i) {
+  const p = S.plots[i];
+  const res = crossAt(p.row, p.col);
+  if (!res) {
+    toast('Plant two different crops next to an empty plot, then water it!');
+    sfx('error');
     return;
   }
-  if (cell.fed) {
-    sfx.error();
-    banner("This crop is already fed!");
+  if (res.noRecipe) {
+    toast('Those two don\'t cross — try another pair!');
+    sfx('error');
     return;
   }
-  S.fert--;
-  cell.fed = true;
-  sfx.harvest();
-  banner("✨ " + cropById(cell.crop).name + " is growing 55% faster!");
-  render();
+  if (res.blocked) {
+    toast('Tier-2 hybrid needs a flowering neighbour (Sunflower or Strawberry) within 1 tile!');
+    sfx('error');
+    return;
+  }
+  const h = res.hybrid, crop = CROPS[h.id];
+  if (S.water < crop.water) {
+    toast('Not enough water — hit Refill!');
+    sfx('error');
+    return;
+  }
+  S.water -= crop.water;
+  p.crop = h.id; p.progress = 0; p.moisture = 24; p.dry = 0; p.wilted = false; p.fertilized = false;
+  const isNew = !S.discovered[h.id];
+  discover(h.id, [h.a, h.b]);
+  if (!isNew) toast('🧬 ' + crop.name + ' sprouted!');
+  burst(S.plotEls[i]);
+  renderPlot(i); renderHUD();
 }
-
+function fertilize(i) {
+  const p = S.plots[i];
+  if (!p.crop) return;
+  if (p.fertilized) { toast('This crop is already fertilized.'); return; }
+  if (S.fertilizer <= 0) {
+    toast('No fertilizer — buy some in the shop!');
+    sfx('error');
+    return;
+  }
+  S.fertilizer--;
+  p.fertilized = true;
+  toast('✨ ' + CROPS[p.crop].name + ' grows 55% faster!');
+  sfx('buy');
+  renderPlot(i); renderHUD(); renderShop();
+}
 function harvest(i) {
-  const cell = S.cells[i];
-  const c = cropById(cell.crop);
-  const value = c.sell;
-  S.coins += value;
-  S.earned += value;
-  S.score += value;
-  S.harvests++;
-  if (value > S.best) S.best = value;
-  const p = plotCenter(i);
-  floatText(p.x, p.y, "+" + value + " 🪙");
-  burst(p.x, p.y);
-  sfx.harvest();
-  sfx.coin();
-  S.cells[i] = newCell();
-  render();
-  if (!S.endless && S.earned >= GOAL) win();
+  const p = S.plots[i];
+  const crop = CROPS[p.crop];
+  S.coins += crop.sell;
+  S.earned += crop.sell;
+  S.score += Math.round(crop.sell / 10);
+  fxAt(S.plotEls[i], '+' + crop.sell + ' 🪙');
+  burst(S.plotEls[i]);
+  sfx('coin');
+  const id = p.crop;
+  p.crop = null; p.progress = 0; p.moisture = 0; p.dry = 0; p.wilted = false; p.fertilized = false;
+  renderPlot(i); renderHUD();
+  checkContracts(id);
 }
-
-function win() {
-  S.over = true;
-  $("win-earned").textContent = S.earned;
-  $("win-day").textContent = S.day;
-  $("win-score").textContent = S.score;
-  $("win-best").textContent = S.best;
-  $("screen-win").classList.remove("hidden");
-  sfx.win();
-}
-
-function lose() {
-  S.over = true;
-  $("lose-earned").textContent = S.earned;
-  $("lose-day").textContent = S.day;
-  $("screen-lose").classList.remove("hidden");
-  sfx.error();
-}
-
-function buy(kind, id) {
-  if (!S.started || S.over) return;
-  if (kind === "seed") {
-    const c = cropById(id);
-    if (S.coins < c.cost) { sfx.error(); return; }
-    S.coins -= c.cost;
-    S.seeds[id]++;
-    S.crop = id;
-    S.tool = "seed";
-    sfx.coin();
-    banner("Bought 1 " + c.name + " seed.");
-  } else if (kind === "fert") {
-    if (S.coins < 20) { sfx.error(); return; }
-    S.coins -= 20;
-    S.fert++;
-    sfx.coin();
-    banner("Bought Super Fertilizer (+55% growth).");
-  } else if (kind === "sprinkler") {
-    if (S.sprinklers >= 3) return;
-    const price = SPRINKLER_PRICES[S.sprinklers];
-    if (S.coins < price) { sfx.error(); return; }
-    S.coins -= price;
-    S.sprinklers++;
-    sfx.coin();
-    banner("🚿 Auto-Sprinkler installed! It waters dry crops for free.");
-  } else if (kind === "plot") {
-    if (S.plots >= 24) return;
-    const price = PLOT_PRICES[S.extraBought];
-    if (S.coins < price) { sfx.error(); return; }
-    S.coins -= price;
-    S.extraBought++;
-    S.plots++;
-    buildGrid();
-    sfx.coin();
-    banner("➕ A new plot is ready for planting!");
-  }
-  render();
-}
-
-/* ---------- day cycle + simulation ---------- */
-function spawnWeed() {
-  const empties = [];
-  S.cells.forEach((cell, i) => { if (!cell.weed && !cell.crop) empties.push(i); });
-  const weeds = S.cells.filter((c) => c.weed).length;
-  if (!empties.length || weeds >= 4) return;
-  const i = empties[Math.floor(Math.random() * empties.length)];
-  S.cells[i].weed = true;
-}
-
-function nextDay() {
-  S.day++;
-  S.t = 0;
-  S.water = WATER_MAX;
-  if (!S.endless && S.day > LAST_DAY && S.earned < GOAL) {
-    lose();
-    render();
+function buyPlot(i) {
+  const p = S.plots[i];
+  if (!p.locked) return;
+  const price = plotPrice();
+  if (S.coins < price) {
+    toast('Need ' + price + ' coins to unlock this plot!');
+    sfx('error');
     return;
   }
-  if (Math.random() < 0.25) {
-    S.cells.forEach((cell) => {
-      if (cell.crop) {
-        cell.moisture = MOISTURE;
-        cell.wilted = false;
-        cell.wiltT = 0;
-        cell.dry = 0;
-      }
-    });
-    banner("🌧 Rain! All crops watered.");
-    sfx.rain();
-    const r = document.createElement("div");
-    r.className = "rain";
-    document.body.appendChild(r);
-    setTimeout(() => r.remove(), 2500);
-  } else {
-    banner("☀️ Day " + S.day + " — keep those crops watered!");
-  }
-  spawnWeed();
-  render();
+  S.coins -= price;
+  S.extraBought++;
+  p.locked = false;
+  toast('🟫 New plot unlocked! (' + (25 - S.plots.filter(q => q.locked).length) + '/25)');
+  sfx('buy');
+  renderShop(); renderHUD(); renderGrid();
+}
+function spawnWeed() {
+  const weeds = S.plots.filter(p => p.weed).length;
+  if (weeds >= 4) return;
+  const cands = S.plots.filter(p => !p.locked && !p.crop && !p.weed);
+  if (!cands.length) return;
+  const p = cands[Math.floor(Math.random() * cands.length)];
+  p.weed = true;
+  renderPlot(S.plots.indexOf(p));
 }
 
-function update(dt) {
+// ---------- TICK ----------
+function tick() {
   if (!S.started || S.paused || S.over) return;
-  S.t += dt;
-  S.regen += dt;
-  if (S.regen >= 10) {
-    S.regen = 0;
-    if (S.water < WATER_MAX) S.water++;
-  }
-  S.weedTimer -= dt;
-  if (S.weedTimer <= 0) {
-    S.weedTimer = 14 + Math.random() * 10;
-    if (Math.random() < 0.5) spawnWeed();
-  }
-  if (S.sprinklers > 0) {
-    S.sprinklerTimer += dt;
-    if (S.sprinklerTimer >= 1) {
-      S.sprinklerTimer = 0;
-      let n = S.sprinklers * 2;
-      S.cells.forEach((cell) => {
-        if (n <= 0) return;
-        if (cell.crop && cell.growth < 1 && (cell.moisture <= 0 || cell.wilted)) {
-          cell.moisture = MOISTURE;
-          cell.wilted = false;
-          cell.wiltT = 0;
-          cell.dry = 0;
-          n--;
+  const dt = 0.1;
+  S.dayT += dt;
+  // passive water refill
+  S.waterTimer += dt;
+  if (S.waterTimer >= 10) { S.waterTimer = 0; if (S.water < 10) S.water++; }
+  // sprinklers: each waters up to 2 dry crops per second
+  S.sprinklerTimer += dt;
+  if (S.sprinklerTimer >= 1) {
+    S.sprinklerTimer = 0;
+    for (let s = 0; s < S.sprinklers; s++) {
+      let done = 0;
+      for (const p of S.plots) {
+        if (done >= 2) break;
+        if (p.crop && !isReady(p) && p.moisture <= 0) {
+          p.moisture = 24; p.dry = 0; p.wilted = false; done++;
         }
-      });
+      }
     }
   }
-  let changed = false;
-  S.cells.forEach((cell, i) => {
-    if (!cell.crop) return;
-    if (cell.growth >= 1) return;
-    const c = cropById(cell.crop);
-    if (cell.wilted) {
-      cell.wiltT += dt;
-      if (cell.wiltT >= WILT_DIE) {
-        S.cells[i] = newCell();
-        banner("🥀 A " + c.name + " withered away...");
-      }
-      changed = true;
-      return;
+  // weeds drift in
+  S.weedTimer += dt;
+  if (S.weedTimer >= 22) { S.weedTimer = 0; if (Math.random() < 0.6) spawnWeed(); }
+  // crops grow / dry / wilt / die
+  for (const p of S.plots) {
+    if (!p.crop || p.locked) continue;
+    const c = CROPS[p.crop];
+    if (p.moisture > 0) {
+      p.moisture = Math.max(0, p.moisture - dt);
+      if (!isReady(p)) p.progress = Math.min(1, p.progress + dt * (p.fertilized ? 1.55 : 1) / c.grow);
+    } else if (!isReady(p)) {
+      p.dry += dt;
+      if (p.dry >= 16) p.wilted = true;
+      if (p.dry >= 32) { p.dead = true; p.wilted = false; }
     }
-    if (cell.moisture > 0) {
-      cell.moisture -= dt;
-      cell.growth += (dt / c.grow) * (cell.fed ? 1.55 : 1);
-      if (cell.growth >= 1) cell.growth = 1;
-      cell.dry = 0;
-      changed = true;
-    } else {
-      cell.dry += dt;
-      if (cell.dry >= DRY_WILT) {
-        cell.wilted = true;
-        cell.wiltT = 0;
+  }
+  // day rollover
+  if (S.dayT >= DAY_LEN) {
+    S.dayT = 0;
+    S.day++;
+    S.water = 10;
+    if (Math.random() < 0.25) {
+      for (const p of S.plots) {
+        if (p.crop) { p.moisture = 24; p.dry = 0; p.wilted = false; }
       }
-      changed = true;
+      toast('🌧 Rain! All crops watered.', 3000);
     }
-  });
-  if (S.t >= DAY_LEN) nextDay();
-  if (changed) renderPlots();
+    if (Math.random() < 0.7) spawnWeed();
+    if (S.day > LAST_DAY && !S.endless) {
+      doLose('Day 14 ended — you discovered ' + S.hybrids + '/8 hybrids and completed ' +
+        S.contractsDone + '/3 contracts. The Expo waits for no one!');
+    }
+  }
+  renderGrid();
   renderHUD();
 }
 
-/* ---------- screens, tools, wiring ---------- */
-function selectTool(t) {
-  S.tool = t;
-  render();
-}
-
-function startGame() {
-  audio();
-  S.started = true;
-  S.paused = false;
-  $("screen-start").classList.add("hidden");
-  banner("🌱 Day 1 — plant your first seeds!");
-  render();
-}
-
-function resetGame(startNow) {
-  const muted = S.muted;
-  S = freshState();
-  S.muted = muted;
-  for (let i = 0; i < 16; i++) S.cells.push(newCell());
-  ["screen-win", "screen-lose", "screen-pause"].forEach((id) => $(id).classList.add("hidden"));
+// ---------- RESET / INIT ----------
+function resetGame(autoStart) {
+  S.started = false; S.paused = false; S.over = false; S.endless = false;
+  S.coins = 50; S.earned = 0; S.score = 0; S.water = 10;
+  S.day = 1; S.dayT = 0;
+  S.bag = {carrot:2, lettuce:0, tomato:0, strawberry:0, pumpkin:0, sunflower:0};
+  S.fertilizer = 0; S.sprinklers = 0; S.extraBought = 0;
+  S.selectedSeed = 'carrot'; S.tool = 'seed';
+  S.discovered = {}; S.hybrids = 0; S.contractsDone = 0;
+  S.waterTimer = 0; S.sprinklerTimer = 0; S.weedTimer = 0;
+  S.contracts = [newContract(), newContract(), newContract()];
   buildGrid();
-  buildShop();
-  render();
-  if (startNow) {
+  renderShop(); renderAlmanac(); renderGuide(); renderOrders(); renderHUD();
+  $('screen-win').classList.add('hidden');
+  $('screen-lose').classList.add('hidden');
+  $('btn-pause').textContent = '⏸ Pause';
+  setTool('seed');
+  if (autoStart) {
     S.started = true;
-    $("screen-start").classList.add("hidden");
-    banner("🌱 Day 1 — plant your first seeds!");
+    $('screen-start').classList.add('hidden');
+  } else {
+    $('screen-start').classList.remove('hidden');
   }
 }
 
-$("btn-start-game").addEventListener("click", startGame);
-$("btn-refill").addEventListener("click", () => {
+// ---------- WIRING ----------
+$('splash-new-hybrid').addEventListener('click', hideHybridSplash);
+$('btn-start-game').addEventListener('click', () => {
+  $('screen-start').classList.add('hidden');
+  S.started = true;
+  sfx('fanfare');
+  toast('🌱 Welcome to Graft & Bloom! Plant two different crops side by side to cross-breed.', 3600);
+});
+$('btn-endless').addEventListener('click', () => {
+  $('screen-win').classList.add('hidden');
+  S.endless = true; S.over = false;
+  toast('♾️ Endless Mode — keep discovering hybrids!');
+});
+$('btn-new-farm').addEventListener('click', () => resetGame(true));
+$('btn-retry').addEventListener('click', () => resetGame(true));
+$('tool-seed').addEventListener('click', () => setTool('seed'));
+$('tool-water').addEventListener('click', () => setTool('water'));
+$('tool-fertilizer').addEventListener('click', () => setTool('fertilizer'));
+$('btn-refill').addEventListener('click', () => {
   if (!S.started || S.over) return;
-  S.water = WATER_MAX;
-  sfx.water();
+  S.water = 10;
+  sfx('water');
   renderHUD();
 });
-$("tool-seed").addEventListener("click", () => selectTool("seed"));
-$("tool-water").addEventListener("click", () => selectTool("water"));
-$("tool-fertilizer").addEventListener("click", () => selectTool("fertilizer"));
-$("btn-mute").addEventListener("click", () => {
-  S.muted = !S.muted;
-  $("btn-mute").textContent = S.muted ? "🔇 Muted" : "🔊 Sound";
-});
-$("btn-pause").addEventListener("click", () => {
+$('btn-pause').addEventListener('click', () => {
   if (!S.started || S.over) return;
   S.paused = !S.paused;
-  $("screen-pause").classList.toggle("hidden", !S.paused);
-  $("btn-pause").textContent = S.paused ? "▶ Resume" : "⏸ Pause";
+  $('btn-pause').textContent = S.paused ? '▶ Resume' : '⏸ Pause';
 });
-$("btn-resume").addEventListener("click", () => {
-  S.paused = false;
-  $("screen-pause").classList.add("hidden");
-  $("btn-pause").textContent = "⏸ Pause";
+$('btn-sound').addEventListener('click', () => {
+  S.muted = !S.muted;
+  $('btn-sound').textContent = S.muted ? '🔇 Muted' : '🔊 Sound';
 });
-$("btn-endless").addEventListener("click", () => {
-  S.endless = true;
-  S.over = false;
-  S.paused = false;
-  $("screen-win").classList.add("hidden");
-  banner("♾️ Endless Mode — grow as long as you like!");
-  render();
-});
-$("btn-new-farm").addEventListener("click", () => resetGame(true));
-$("btn-retry").addEventListener("click", () => resetGame(true));
 
-buildGrid();
-buildShop();
-render();
-setInterval(() => update(0.1), 100);
+resetGame(false);
+setInterval(tick, 100);
 </script>
 </body>
 </html>
